@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="logo.png?v=102">
   <meta name="theme-color" content="#0E0E0D">
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213">
-  <link rel="stylesheet" href="css/theme.css?v=20261213">
+  <link rel="stylesheet" href="css/style.css?v=20261214">
+  <link rel="stylesheet" href="css/theme.css?v=20261214">
   <link rel="stylesheet" href="css/console.css?v=20261125">
 </head>
 <body class="console-page">
@@ -169,6 +169,18 @@
 
           <!-- ── Dashboard ───────────────────────────────── -->
           <section id="view-dashboard" class="console-section">
+            <section class="card onb-card" id="onboarding-card" aria-labelledby="onb-title" hidden>
+              <div class="onb-head">
+                <div>
+                  <h2 class="card-title" id="onb-title">Langkah awal ruko</h2>
+                  <p class="card-sub" id="onb-sub">Selesaikan langkah ini supaya rukomu siap menerima pesanan.</p>
+                </div>
+                <span class="onb-count" id="onb-count" aria-live="polite"></span>
+              </div>
+              <div class="onb-bar" role="progressbar" id="onb-bar" aria-labelledby="onb-title" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><span id="onb-bar-fill"></span></div>
+              <ol class="onb-list" id="onb-list"></ol>
+            </section>
+
             <div class="kpi-grid">
               <div class="kpi">
                 <span class="kpi-label">Pendapatan</span>
@@ -260,6 +272,13 @@
                   <div><dt>Total Pajak Platform (2.5%)</dt><dd id="seller-tax-paid" class="muted">Rp 0</dd></div>
                 </dl>
                 <p class="renew-hint">Dana pembeli ditahan di Escrow Admin dan otomatis cair ke Saldo Aktif (dipotong pajak 2.5%) setelah pesanan diterima pembeli.</p>
+                <div class="payout-row" id="payout-row">
+                  <div>
+                    <span class="payout-label">Rekening penarikan</span>
+                    <span class="payout-value" id="payout-summary">Belum diatur</span>
+                  </div>
+                  <button type="button" class="link-btn" data-open-payout>Atur rekening</button>
+                </div>
                 <div class="quick-actions" style="margin-top:10px;">
                   <button type="button" class="btn-ink" id="btn-withdraw-balance">Tarik Saldo Aktif</button>
                   <button type="button" class="btn-line" id="btn-broadcast-promo">Kirim Notifikasi Promo</button>
@@ -561,6 +580,43 @@
     </div>
   </div>
 
+  <div id="payout-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="payout-title">
+    <div class="modal-content v-modal payout-modal">
+      <div class="modal-header">
+        <h2 id="payout-title" class="modal-title">Rekening penarikan</h2>
+        <button type="button" class="modal-close-btn" data-close-payout aria-label="Tutup">&times;</button>
+      </div>
+      <form id="payout-form" novalidate>
+        <div class="modal-body">
+          <p class="payout-sim" role="note">Penarikan masih simulasi, gunakan data contoh.</p>
+          <div class="form-grid">
+            <div class="form-group span-2">
+              <label for="payout-bank">Bank / e-wallet</label>
+              <input type="text" id="payout-bank" class="form-control" list="payout-bank-list" maxlength="40" autocomplete="off" placeholder="contoh: BCA" required>
+              <datalist id="payout-bank-list">
+                <option value="BCA"><option value="BRI"><option value="BNI"><option value="Mandiri"><option value="BSI"><option value="CIMB Niaga"><option value="GoPay"><option value="OVO"><option value="DANA">
+              </datalist>
+            </div>
+            <div class="form-group span-2">
+              <label for="payout-number">Nomor rekening / HP</label>
+              <input type="text" id="payout-number" class="form-control" inputmode="numeric" maxlength="24" autocomplete="off" placeholder="6–20 digit" required aria-describedby="payout-number-hint">
+              <span class="form-hint" id="payout-number-hint">Nomor tersimpan disamarkan; hanya 3 digit terakhir yang ditampilkan.</span>
+            </div>
+            <div class="form-group span-2">
+              <label for="payout-holder">Nama pemilik rekening</label>
+              <input type="text" id="payout-holder" class="form-control" maxlength="60" autocomplete="off" placeholder="sesuai buku tabungan" required>
+            </div>
+          </div>
+          <p class="form-error" id="payout-error" role="alert" hidden></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-line" data-close-payout>Batal</button>
+          <button type="submit" class="btn-ink" id="payout-submit">Simpan rekening</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="add-product-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="add-product-title">
     <div class="modal-content v-modal">
       <div class="modal-header">
@@ -767,6 +823,6 @@
     })();
   </script>
 
-  <script type="module" src="js/main.js?v=20261213"></script>
+  <script type="module" src="js/main.js?v=20261214"></script>
 </body>
 </html>

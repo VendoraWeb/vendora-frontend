@@ -1,18 +1,18 @@
-import { initAuth }                                from "./controller/auth.js?v=20261213";
-import { loadCatalogProducts, initSearch, setCatalogSort, clearSearch, openProductById } from "./controller/product.js?v=20261213";
-import { initCart, updateCartUI }                   from "./controller/transaction.js?v=20261213";
-import { CATEGORIES, CATEGORY_BY_KEY, categoryImage } from "./categories.js?v=20261213";
-import { initChatDock }                           from "./controller/chat.js?v=20261213";
-import { initSellerDashboard, initAdminDashboard }  from "./controller/dashboard.js?v=20261213";
-import { getActiveSession, BASE_URL, logout }                  from "./config/api.js?v=20261213";
-import { esc } from "./ui.js?v=20261213";
-import { initAdminTickets }                       from "./controller/ticket.js?v=20261213";
-import { initAccountPage }                        from "./controller/account.js?v=20261213";
-import { initOrdersPage }                         from "./controller/orders.js?v=20261213";
-import { applyShopTheme } from "./controller/theme.js?v=20261213";
-import { initWishlistPage, loadSocialState, isFollowing, toggleFollow, paintFollowButton } from "./controller/wishlist.js?v=20261213";
-import { initAboutPage, initHelpPage }            from "./controller/pages.js?v=20261213";
-import { initNotifications, initMobileMenu }      from "./controller/navkit.js?v=20261213";
+import { initAuth }                                from "./controller/auth.js?v=20261214";
+import { loadCatalogProducts, initSearch, setCatalogSort, clearSearch, openProductById } from "./controller/product.js?v=20261214";
+import { initCart, updateCartUI }                   from "./controller/transaction.js?v=20261214";
+import { CATEGORIES, CATEGORY_BY_KEY, categoryImage } from "./categories.js?v=20261214";
+import { initChatDock }                           from "./controller/chat.js?v=20261214";
+import { initSellerDashboard, initAdminDashboard }  from "./controller/dashboard.js?v=20261214";
+import { getActiveSession, BASE_URL, logout }                  from "./config/api.js?v=20261214";
+import { esc } from "./ui.js?v=20261214";
+import { initAdminTickets }                       from "./controller/ticket.js?v=20261214";
+import { initAccountPage }                        from "./controller/account.js?v=20261214";
+import { initOrdersPage }                         from "./controller/orders.js?v=20261214";
+import { applyShopTheme } from "./controller/theme.js?v=20261214";
+import { initWishlistPage, loadSocialState, isFollowing, toggleFollow, paintFollowButton } from "./controller/wishlist.js?v=20261214";
+import { initAboutPage, initHelpPage }            from "./controller/pages.js?v=20261214";
+import { initNotifications, initMobileMenu }      from "./controller/navkit.js?v=20261214";
 
 // ─── Utilities ───────────────────────────────────────────────────────────────
 const $  = (sel, ctx = document) => ctx.querySelector(sel);

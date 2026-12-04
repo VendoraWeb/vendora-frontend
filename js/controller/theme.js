@@ -2,7 +2,7 @@
 // Dipakai bersama oleh halaman toko publik (index.html?shop=…) dan pratinjau di
 // dasbor penjual. Nilai dari penjual hanya dipasang lewat DOM API (textContent,
 // setAttribute, style.setProperty) dan divalidasi ulang di sini. Tidak pernah innerHTML.
-import { BASE_URL } from "../config/api.js?v=20261213";
+import { BASE_URL } from "../config/api.js?v=20261214";
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const LAYOUTS = ['classic', 'banner', 'minimal'];
@@ -218,6 +218,7 @@ export function initSellerTheme(shop) {
     const out = await res.json().catch(() => ({}));
     if (!res.ok) { err.textContent = out.message || 'Gagal menyimpan tampilan'; err.hidden = false; return false; }
     notify(okMsg, 'success');
+    document.dispatchEvent(new CustomEvent('vendora:onboarding-refresh')); // daftar langkah awal
     return true;
   };
   form.addEventListener('submit', async (e) => {

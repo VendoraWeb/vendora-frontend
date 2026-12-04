@@ -1,8 +1,8 @@
 // ─── Voucher toko (dasbor penjual) ──────────────────────────────────────────
 // Penjual membuat, mengubah, menonaktifkan, dan menghapus voucher rukonya.
 // Diskon ditanggung penjual: dipotong dari pendapatan ruko, bukan dari komisi platform.
-import { BASE_URL } from "../config/api.js?v=20261213";
-import { esc, fmtRp, fmtDate } from "../ui.js?v=20261213";
+import { BASE_URL } from "../config/api.js?v=20261214";
+import { esc, fmtRp, fmtDate } from "../ui.js?v=20261214";
 
 const $id = (id) => document.getElementById(id);
 const statusDot = (text, tone) => `<span class="v-status${tone ? ` v-status--${tone}` : ''}">${esc(text)}</span>`;
@@ -166,6 +166,7 @@ export function initSellerVouchers() {
       try {
         await send(`${BASE_URL}/shop/vouchers/${encodeURIComponent(v.id)}`, 'DELETE');
         notify(`Voucher ${v.code} dihapus.`, 'success');
+        document.dispatchEvent(new CustomEvent('vendora:onboarding-refresh'));
         await load();
       } catch (err) { notify(err.message, 'error'); del.disabled = false; }
     }
@@ -200,6 +201,7 @@ export function initSellerVouchers() {
     try {
       await send(editing ? `${BASE_URL}/shop/vouchers/${encodeURIComponent(editing.id)}` : `${BASE_URL}/shop/vouchers`, editing ? 'PATCH' : 'POST', body);
       notify(editing ? 'Voucher diperbarui.' : 'Voucher dibuat. Bagikan kodenya ke pembeli.', 'success');
+      document.dispatchEvent(new CustomEvent('vendora:onboarding-refresh')); // daftar langkah awal
       closeForm();
       await load();
     } catch (ex) {

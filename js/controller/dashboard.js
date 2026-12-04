@@ -1,11 +1,12 @@
-import { BASE_URL, getActiveSession, clearActiveSession, authHeaders } from "../config/api.js?v=20261213";
-import { esc, fmtRp, fmtRpShort, fmtDate, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261213";
-import { CATEGORIES, categoryOf } from "../categories.js?v=20261213";
-import { loadMyShop, renderLeaseCard, initRentOnboarding, initAdminPlans } from "./ruko.js?v=20261213";
-import { isLegacyMockName } from "./product.js?v=20261213";
-import { initSellerVouchers, initSellerFreeShipping } from "./voucher.js?v=20261213";
-import { initSellerTheme } from "./theme.js?v=20261213";
-import { initSellerAnalytics } from "./analytics.js?v=20261213";
+import { BASE_URL, getActiveSession, clearActiveSession, authHeaders } from "../config/api.js?v=20261214";
+import { esc, fmtRp, fmtRpShort, fmtDate, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261214";
+import { CATEGORIES, categoryOf } from "../categories.js?v=20261214";
+import { loadMyShop, renderLeaseCard, initRentOnboarding, initAdminPlans } from "./ruko.js?v=20261214";
+import { isLegacyMockName } from "./product.js?v=20261214";
+import { initSellerVouchers, initSellerFreeShipping } from "./voucher.js?v=20261214";
+import { initSellerTheme } from "./theme.js?v=20261214";
+import { initSellerAnalytics } from "./analytics.js?v=20261214";
+import { initSellerOnboarding, requestOnboardingRefresh, savedPayout, openPayoutModal } from "./onboarding.js?v=20261214";
 
 let activeShopIdCache = '';
 function setActiveShopId(id) {
@@ -322,6 +323,7 @@ export function initSellerDashboard() {
             addProductForm.reset();
             closeAdd();
             loadSellerProducts(shopId);
+            requestOnboardingRefresh();
           } else {
             showAlert(data.message || 'Gagal menambahkan produk.', 'error');
           }
@@ -440,6 +442,7 @@ async function checkSellerShop() {
   loadSellerTier();
   initSellerTheme(myShop);
   initSellerAnalytics(myShop);
+  initSellerOnboarding(myShop);
   renderLeaseCard(myShop, { onChange: () => checkSellerShop() });
 }
 
@@ -544,18 +547,23 @@ function loadSellerWallet(shopId) {
             showAlert('Saldo aktif minimal Rp 10.000 untuk ditarik (Dana di Escrow baru cair setelah pembeli klik Pesanan Diterima).', 'error');
             return;
           }
-          const bank = prompt('Masukkan Nama Bank / E-Wallet tujuan (mis. BCA / Mandiri / GoPay):', 'BCA');
-          if (!bank) return;
-          const acc = prompt('Masukkan Nomor Rekening / HP tujuan:', '1234567890');
-          if (!acc) return;
-          const amtStr = prompt(`Masukkan nominal penarikan (Maksimal ${fmtRp(avail)}):`, String(avail));
+          // Tujuan penarikan = rekening tersimpan (server mengambil nomor lengkapnya sendiri)
+          const acc = savedPayout();
+          if (!acc) {
+            showAlert('Atur rekening penarikan dulu.', 'error');
+            openPayoutModal();
+            return;
+          }
+          const bank = acc.bank_name;
+          const amtStr = prompt(`Tarik ke ${acc.bank_name} ${acc.account_number_masked} (a.n. ${acc.account_holder}).
+Nominal penarikan (maksimal ${fmtRp(avail)}):`, String(avail));
           const amount = parseFloat(amtStr || '0');
           if (!amount || amount <= 0) return;
 
           fetch(`${BASE_URL}/wallet/withdraw`, {
             method: 'POST',
             headers: authHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify({ shop_id: shopId, amount, bank_name: bank, account_number: acc })
+            body: JSON.stringify({ shop_id: shopId, amount })
           })
             .then(r => r.json())
             .then(out => {
@@ -816,6 +824,7 @@ function loadSellerProducts(shopId) {
               if (resData.status === 200) {
                 showAlert('Produk dihapus dari katalog.', 'success');
                 loadSellerProducts(getActiveShopId());
+                requestOnboardingRefresh();
               } else {
                 showAlert(resData.message || 'Gagal menghapus produk.', 'error');
                 delBtn.disabled = false;

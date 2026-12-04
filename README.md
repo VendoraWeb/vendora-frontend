@@ -34,6 +34,7 @@ Antarmuka web statis (HTML5, CSS3, Vanilla JavaScript ES Modules) untuk platform
 - `js/controller/voucher.js` — Menu Promosi di dasbor penjual: pengaturan gratis ongkir dan voucher (buat, ubah, nonaktifkan, hapus).
 - `js/controller/orders.js` — Riwayat pesanan pembeli, pelacakan peta, konfirmasi diterima, pembatalan, pengajuan komplain, dan form ulasan untuk pesanan selesai.
 - `js/controller/analytics.js` — Menu Analitik di dasbor penjual: KPI, grafik batang SVG (tanpa library) dengan tooltip & tampilan tabel, produk terlaris, dan pesanan per status.
+- `js/controller/onboarding.js` — Kartu "Langkah awal ruko" di Dashboard penjual (progres, tautan ke panel terkait, hilang setelah selesai) dan modal rekening penarikan (simulasi); dimuat ulang lewat event `vendora:onboarding-refresh`.
 - `js/controller/theme.js` — Tema ruko: diterapkan ke header halaman toko lewat CSS variable dan DOM API (tanpa innerHTML), serta editor "Tampilan ruko" dengan pratinjau langsung di dasbor penjual.
 - `js/controller/ruko.js` — Pilihan paket sewa (kartu perbandingan + uji coba), sewa ruko baru, perpanjangan (bisa pindah paket), dan kelola paket di konsol admin.
 - `js/controller/dashboard.js` — Logika konsol Seller & Admin (CRUD produk, manajemen pesanan, dompet/withdraw, moderasi, dispute, laporan, ekspor CSV).
