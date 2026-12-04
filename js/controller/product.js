@@ -1,7 +1,8 @@
-import { BASE_URL, getActiveSession } from "../config/api.js?v=20261114";
-import { esc } from "../ui.js?v=20261114";
-import { addToCart, updateCartUI, buyNow } from "./transaction.js?v=20261114";
-import { CATEGORIES, CATEGORY_BY_KEY, categoryOf, categoryLabel, matchesSub, SEARCH_SYNONYMS } from "../categories.js?v=20261114";
+import { BASE_URL, getActiveSession } from "../config/api.js?v=20261213";
+import { esc } from "../ui.js?v=20261213";
+import { addToCart, updateCartUI, buyNow } from "./transaction.js?v=20261213";
+import { CATEGORIES, CATEGORY_BY_KEY, categoryOf, categoryLabel, matchesSub, SEARCH_SYNONYMS } from "../categories.js?v=20261213";
+import { loadSocialState, heartButtonHTML, toggleWishlist } from "./wishlist.js?v=20261213";
 
 // ─── Alert helper ──────────────────────────────────────────────────────────
 function showAlert(message, type) {
@@ -48,6 +49,26 @@ const imageOf = (p) => (p.images && p.images[0]) ? p.images[0] : FALLBACK_IMG;
 const soldOf = (p) => soldMap[p.id] || 0;
 const soldText = (n) => n >= 1000 ? `${(n / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} rb terjual` : `${n} terjual`;
 const hasOptions = (p) => Array.isArray(p.options) && p.options.length > 0;
+/** Gratis ongkir ruko (ditanggung penjual), atau null. */
+export const freeShipOf = (shopId) => {
+  const fs = shopDetailCache[shopId] && shopDetailCache[shopId].free_shipping;
+  return fs && fs.enabled && fs.max_subsidy > 0 ? fs : null;
+};
+/** Badge Toko Terpercaya (dinilai server; toko tidak aktif otomatis tanpa badge). */
+export const isTrustedShop = (shopId) => !!(shopDetailCache[shopId] && shopDetailCache[shopId].tier === 'terpercaya');
+export const TIER_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11.5 11 13.5 15 9.5"/></svg>';
+const freeShipText = (fs) => `Gratis ongkir s.d. ${fmtRp(fs.max_subsidy)}${fs.min_order > 0 ? ` · min. belanja ${fmtRp(fs.min_order)}` : ''}`;
+const TRUCK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="6" width="14" height="10" rx="1"/><path d="M15 9h4l3 3v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
+// Rating dihitung server dari ulasan pembeli pesanan selesai (rata-rata 2 desimal)
+const fmtRating = (n) => Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const STAR_PATH = 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z';
+const starIcon = (size = 12) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}" fill="currentColor"/></svg>`;
+/** Deretan 5 bintang, terisi sesuai nilai (dibulatkan ke 0,5 terdekat lewat lebar). */
+const starsHTML = (value, size = 14) => `
+  <span class="stars" style="--star-size:${size}px" role="img" aria-label="${fmtRating(value)} dari 5 bintang">
+    <span class="stars-base">${starIcon(size).repeat(5)}</span>
+    <span class="stars-fill" style="width:${Math.max(0, Math.min(5, Number(value) || 0)) / 5 * 100}%">${starIcon(size).repeat(5)}</span>
+  </span>`;
 
 const basePriceOf = (p) => (p.promo_price && p.promo_price > 0 && p.promo_price < p.price) ? Number(p.promo_price) : (Number(p.price) || 0);
 const isPromo = (p) => Boolean(p.promo_price && p.promo_price > 0 && p.promo_price < p.price);
@@ -93,18 +114,21 @@ function renderCard(p) {
       <div class="product-img-wrapper">
         <img class="product-img" src="${esc(image)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">
         ${badge}
+        ${heartButtonHTML(p, 'wish-btn--card')}
       </div>
       <div class="product-body">
         <h3 class="product-name">${esc(p.name)}</h3>
+        ${freeShipOf(p.shop_id) ? `<span class="freeship-chip" title="${esc(freeShipText(freeShipOf(p.shop_id)))}">${TRUCK}Gratis Ongkir</span>` : ''}
         ${swatches}
         <div class="product-price-row">
           <span class="product-price" ${promo ? 'style="color:#DC2626;"' : ''}>${max > min ? '<small class="pc-from">mulai</small>' : ''}${fmtRp(min)}${promo ? ` <small style="text-decoration:line-through;color:var(--mute);font-weight:400;font-size:11px;">${fmtRp(p.price)}</small>` : ''}</span>
-          ${sold ? `<span class="pc-sold">${soldText(sold)}</span>` : ''}
+          ${sold || p.rating_count ? `<span class="pc-sold">${p.rating_count ? `<span class="pc-rating" aria-label="Rating ${fmtRating(p.rating_avg)} dari ${p.rating_count} ulasan">${starIcon(12)}${fmtRating(p.rating_avg)}</span>` : ''}${p.rating_count && sold ? ' · ' : ''}${sold ? soldText(sold) : ''}</span>` : ''}
         </div>
         ${shopName ? `
         <button type="button" class="product-shop-tag shop-clickable" data-shop="${esc(shopName)}" aria-label="Kunjungi toko ${esc(shopName)}">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0z"/><path d="M5 13v8h14v-8"/></svg>
           <span>${esc(shopName)}</span>
+          ${isTrustedShop(p.shop_id) ? `<span class="tier-mark" title="Toko Terpercaya" aria-label="Toko Terpercaya">${TIER_ICON}</span>` : ''}
         </button>` : ''}
         <div class="pc-actions">
           <button class="pc-cart btn-add-cart" type="button" ${data} ${inStock ? '' : 'disabled'} aria-label="Tambah ${esc(p.name)} ke keranjang">
@@ -145,6 +169,8 @@ function bindGrid(grid, list) {
   const find = (id) => (grid._list || []).find(p => p.id === id);
 
   grid.addEventListener('click', async (e) => {
+    const wishBtn = e.target.closest('[data-wish]');
+    if (wishBtn) { e.stopPropagation(); toggleWishlist(wishBtn.dataset.wish); return; }
     const shopBtn = e.target.closest('.shop-clickable');
     const cartBtn = e.target.closest('.btn-add-cart');
     const buyBtn  = e.target.closest('.btn-buy-now');
@@ -285,6 +311,8 @@ async function fetchCatalog() {
     fetch(`${BASE_URL}/shops`).then(r => r.json()).catch(() => ({ data: [] })),
     // Jumlah terjual dihitung server (tanpa data pembeli; pesanan batal tidak dihitung)
     fetch(`${BASE_URL}/products/sold`).then(r => r.json()).catch(() => ({ data: {} })),
+    // Status hati (wishlist) & toko yang diikuti, hanya bila sudah masuk
+    loadSocialState().catch(() => null),
   ]);
 
   (shopRes.data || []).forEach(s => { shopCache[s.id] = s.name; shopDetailCache[s.id] = s; });
@@ -311,6 +339,8 @@ function sortProducts(list, sort) {
   const out = [...list];
   const low = (p) => priceRange(p).min;
   if (sort === 'terlaris') out.sort((a, b) => soldOf(b) - soldOf(a));
+  // Rating tertinggi; seri dipecah jumlah ulasan, produk tanpa ulasan di belakang
+  if (sort === 'rating')   out.sort((a, b) => (Number(b.rating_avg) || 0) - (Number(a.rating_avg) || 0) || (b.rating_count || 0) - (a.rating_count || 0));
   if (sort === 'termurah') out.sort((a, b) => low(a) - low(b));
   if (sort === 'termahal') out.sort((a, b) => low(b) - low(a));
   if (sort === 'terbaru')  out.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
@@ -504,6 +534,7 @@ function showProductDetailModal(p, { pickFor = null } = {}) {
         <div class="pd-info">
           <h1 class="pd-name">${esc(p.name)}</h1>
           <div class="pd-meta">
+            ${p.rating_count ? `<a href="#pd-reviews" class="pd-meta-rating" data-jump-reviews>${starIcon(14)}<b>${fmtRating(p.rating_avg)}</b> (${p.rating_count} ulasan)</a><span class="pd-dot" aria-hidden="true"></span>` : ''}
             <span>${sold ? soldText(sold) : 'Belum ada penjualan'}</span>
             <span class="pd-dot" aria-hidden="true"></span>
             <span>${esc(catKey ? categoryLabel(catKey) : 'Lainnya')}</span>
@@ -513,7 +544,7 @@ function showProductDetailModal(p, { pickFor = null } = {}) {
           ${groups.length ? `<div class="pd-options" id="pd-options">${optionHTML}</div>` : ''}
 
           <dl class="pd-rows">
-            <div><dt>Pengiriman</dt><dd><b>Kurir mulai Rp 18.000</b>${shop && shop.ship_from ? `<small>Dikirim dari ${esc(shop.ship_from)}</small>` : ''}</dd></div>
+            <div><dt>Pengiriman</dt><dd><b>Kurir mulai Rp 18.000</b>${freeShipOf(p.shop_id) ? `<span class="freeship-chip freeship-chip--lg">${TRUCK}${esc(freeShipText(freeShipOf(p.shop_id)))}</span>` : ''}${shop && shop.ship_from ? `<small>Dikirim dari ${esc(shop.ship_from)}</small>` : ''}</dd></div>
             <div><dt>Kuantitas</dt><dd class="pd-qty-row">
               <div class="qty-selector">
                 <button class="qty-btn" id="qty-minus" type="button" aria-label="Kurangi" ${inStock ? '' : 'disabled'}>−</button>
@@ -530,6 +561,7 @@ function showProductDetailModal(p, { pickFor = null } = {}) {
               Masukkan keranjang
             </button>
             <button class="btn-p-buy-now" id="modal-buy-now-btn" type="button" ${inStock ? '' : 'disabled'}>Beli sekarang</button>
+            ${heartButtonHTML(p, 'wish-btn--detail')}
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;">
             <p class="pd-assure" style="margin:0;">
@@ -551,11 +583,13 @@ function showProductDetailModal(p, { pickFor = null } = {}) {
           <b>${esc(shopName)}</b>
           <span class="pd-shop-badges">
             <span class="v-status v-status--good">Diverifikasi admin</span>
+            ${isTrustedShop(p.shop_id) ? `<span class="tier-chip">${TIER_ICON}Toko Terpercaya</span>` : ''}
           </span>
         </div>
         <dl class="pd-shop-stats">
           <div><dt>Produk</dt><dd>${shopList.length}</dd></div>
           <div><dt>Terjual</dt><dd>${shopSold.toLocaleString('id-ID')}</dd></div>
+          ${shop && shop.rating_count ? `<div><dt>Rating</dt><dd class="pd-shop-rating">${starIcon(13)}${fmtRating(shop.rating_avg)}</dd></div>` : ''}
           ${since ? `<div><dt>Bergabung</dt><dd>${esc(since)}</dd></div>` : ''}
         </dl>
         <div class="pd-shop-actions">
@@ -575,6 +609,11 @@ function showProductDetailModal(p, { pickFor = null } = {}) {
           ${p.size_guide ? `<h2 class="pd-guide-title" id="pd-guide-section">Panduan ukuran</h2>${sizeGuideTable(p.size_guide)}` : ''}
         </section>
       </div>
+
+      <section class="pd-reviews" id="pd-reviews" aria-labelledby="pd-reviews-h">
+        <h2 id="pd-reviews-h">Ulasan pembeli</h2>
+        <div class="pd-reviews-body"><p class="rv-empty">Memuat ulasan…</p></div>
+      </section>
 
       ${others.length ? `
       <section class="pd-more">
@@ -693,6 +732,12 @@ function showProductDetailModal(p, { pickFor = null } = {}) {
   body.querySelector('#pd-more-all')?.addEventListener('click', () => goToShop(shopName));
   body.querySelector('#pd-chat')?.addEventListener('click', () => openChat(shop, shopName));
   body.querySelector('#pd-report-btn')?.addEventListener('click', () => openReportDialog(p, shopName));
+  body.querySelector('.wish-btn--detail')?.addEventListener('click', () => toggleWishlist(p.id));
+  body.querySelector('[data-jump-reviews]')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    body.querySelector('#pd-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  loadProductReviews(p, body.querySelector('#pd-reviews'));
   body.querySelectorAll('.pd-mini').forEach(btn => btn.addEventListener('click', () => {
     const next = allProducts.find(x => x.id === btn.dataset.id);
     if (next) showProductDetailModal(next);
@@ -710,6 +755,149 @@ function showProductDetailModal(p, { pickFor = null } = {}) {
     actionBtn?.classList.add('is-primary-pick');
     setTimeout(() => opts?.querySelector('.pd-chip')?.focus({ preventScroll: true }), 250);
   }
+}
+
+// ─── Ulasan pembeli di detail produk ────────────────────────────────────────
+// Publik melihat ulasan yang tampil; pemilik ruko bisa membalas sekali per ulasan;
+// admin bisa menyembunyikan ulasan yang melanggar (dan menampilkannya kembali).
+const RATING_WORDS = { 1: 'Sangat buruk', 2: 'Buruk', 3: 'Cukup', 4: 'Baik', 5: 'Sangat baik' };
+const fmtDate = (d) => d ? new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const safeImg = (u) => /^https?:\/\//i.test(String(u || '')) ? u : '';
+
+function reviewItemHTML(r, { canReply, canModerate }) {
+  const imgs = (r.images || []).map(safeImg).filter(Boolean);
+  return `
+    <li class="rv-item${r.hidden ? ' is-hidden' : ''}" data-review="${esc(r.id)}">
+      <div class="rv-head">
+        ${starsHTML(r.rating, 13)}
+        <b class="rv-name">${esc(r.buyer_name)}${r.mine ? ' <small>(kamu)</small>' : ''}</b>
+        <span class="rv-date">${fmtDate(r.created_at)}</span>
+      </div>
+      ${r.variant ? `<p class="rv-variant">Variasi: ${esc(r.variant)}</p>` : ''}
+      ${r.comment ? `<p class="rv-comment">${esc(r.comment)}</p>` : ''}
+      ${imgs.length ? `<div class="rv-photos">${imgs.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(u)}" alt="Foto dari pembeli" loading="lazy"></a>`).join('')}</div>` : ''}
+      ${r.seller_reply ? `
+        <div class="rv-reply"><b>Balasan penjual</b><p>${esc(r.seller_reply)}</p></div>` : ''}
+      ${r.hidden ? `<p class="rv-flag">Disembunyikan admin: ${esc(r.hidden_reason || '-')}</p>` : ''}
+      ${(canReply && !r.seller_reply) || canModerate ? `
+        <div class="rv-tools">
+          ${canReply && !r.seller_reply ? `<button type="button" class="link-plain" data-rv-reply>Balas ulasan</button>` : ''}
+          ${canModerate ? (r.hidden
+            ? `<button type="button" class="link-plain" data-rv-unhide>Tampilkan lagi</button>`
+            : `<button type="button" class="link-plain rv-danger" data-rv-hide>Sembunyikan</button>`) : ''}
+        </div>` : ''}
+    </li>`;
+}
+
+function reviewSummaryHTML(sum) {
+  const count = sum.count || 0;
+  const dist = sum.distribution || {};
+  return `
+    <div class="rv-summary">
+      <div class="rv-score">
+        <b>${fmtRating(sum.avg)}</b><span>/5</span>
+        ${starsHTML(sum.avg, 16)}
+        <small>${count} ulasan</small>
+      </div>
+      <ul class="rv-bars" aria-label="Sebaran rating">
+        ${[5, 4, 3, 2, 1].map(n => {
+          const c = dist[n] || 0;
+          return `<li><span>${n}${starIcon(11)}</span><span class="rv-bar"><i style="width:${count ? c / count * 100 : 0}%"></i></span><span class="rv-bar-n">${c}</span></li>`;
+        }).join('')}
+      </ul>
+    </div>`;
+}
+
+async function loadProductReviews(p, section) {
+  if (!section) return;
+  const box = section.querySelector('.pd-reviews-body');
+  let data;
+  try {
+    const res = await fetch(`${BASE_URL}/products/${encodeURIComponent(p.id)}/reviews`).then(r => r.json());
+    if (res.status !== 200) throw new Error(res.message);
+    data = res.data || {};
+  } catch (e) {
+    box.innerHTML = '<p class="rv-empty">Ulasan belum bisa dimuat. Coba buka lagi nanti.</p>';
+    return;
+  }
+  const flags = { canReply: !!data.can_reply, canModerate: !!data.can_moderate };
+  const render = () => {
+    const list = data.reviews || [];
+    box.innerHTML = list.length
+      ? `${(data.summary && data.summary.count) ? reviewSummaryHTML(data.summary) : ''}
+         <ul class="rv-list">${list.map(r => reviewItemHTML(r, flags)).join('')}</ul>`
+      : '<p class="rv-empty">Belum ada ulasan. Ulasan muncul setelah pembeli menerima pesanannya.</p>';
+  };
+  render();
+
+  const refresh = async () => {
+    const res = await fetch(`${BASE_URL}/products/${encodeURIComponent(p.id)}/reviews`).then(r => r.json()).catch(() => null);
+    if (res && res.status === 200) { data = res.data || data; render(); }
+  };
+
+  // Form kecil di bawah ulasan (balasan penjual / alasan moderasi), tanpa prompt()
+  const openInlineForm = (li, { label, placeholder, submitText, onSubmit }) => {
+    li.querySelector('.rv-inline')?.remove();
+    const form = document.createElement('form');
+    form.className = 'rv-inline';
+    form.innerHTML = `
+      <label class="visually-hidden" for="rv-in-${esc(li.dataset.review)}">${esc(label)}</label>
+      <textarea id="rv-in-${esc(li.dataset.review)}" class="auth-input" rows="2" maxlength="500" placeholder="${esc(placeholder)}" required></textarea>
+      <div class="rv-inline-actions">
+        <button type="button" class="btn-line btn-line--sm" data-cancel>Batal</button>
+        <button type="submit" class="btn-ink btn-ink--sm">${esc(submitText)}</button>
+      </div>`;
+    li.appendChild(form);
+    const ta = form.querySelector('textarea');
+    ta.focus();
+    form.querySelector('[data-cancel]').addEventListener('click', () => form.remove());
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = ta.value.trim();
+      if (!text) { ta.focus(); return; }
+      const btn = form.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      try { await onSubmit(text); } catch (err) { showAlert(err.message || 'Gagal menyimpan.', 'error'); btn.disabled = false; }
+    });
+  };
+
+  const send = async (url, method, body) => {
+    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(out.message || 'Permintaan gagal');
+    return out;
+  };
+
+  box.addEventListener('click', async (e) => {
+    const li = e.target.closest('[data-review]');
+    if (!li) return;
+    const id = li.dataset.review;
+    if (e.target.closest('[data-rv-reply]')) {
+      openInlineForm(li, {
+        label: 'Balasan penjual', placeholder: 'Tulis balasan untuk pembeli (sekali saja)', submitText: 'Kirim balasan',
+        onSubmit: async (reply) => {
+          await send(`${BASE_URL}/reviews/${encodeURIComponent(id)}/reply`, 'POST', { reply });
+          showAlert('Balasan terkirim.', 'success');
+          await refresh();
+        },
+      });
+    } else if (e.target.closest('[data-rv-hide]')) {
+      openInlineForm(li, {
+        label: 'Alasan menyembunyikan', placeholder: 'Alasan menyembunyikan (mis. kata kasar, spam)', submitText: 'Sembunyikan',
+        onSubmit: async (reason) => {
+          await send(`${BASE_URL}/admin/reviews/${encodeURIComponent(id)}/hide`, 'PATCH', { hidden: true, reason });
+          showAlert('Ulasan disembunyikan dari publik.', 'success');
+          await refresh();
+        },
+      });
+    } else if (e.target.closest('[data-rv-unhide]')) {
+      try {
+        await send(`${BASE_URL}/admin/reviews/${encodeURIComponent(id)}/hide`, 'PATCH', { hidden: false });
+        showAlert('Ulasan ditampilkan kembali.', 'success');
+        await refresh();
+      } catch (err) { showAlert(err.message, 'error'); }
+    }
+  });
 }
 
 // Tutup modal detail

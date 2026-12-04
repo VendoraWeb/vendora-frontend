@@ -11,9 +11,9 @@
   <link rel="apple-touch-icon" href="logo.png?v=102">
   <meta name="theme-color" content="#0E0E0D">
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261114">
-  <link rel="stylesheet" href="css/theme.css?v=20261114">
-  <link rel="stylesheet" href="css/account.css?v=20261114">
+  <link rel="stylesheet" href="css/style.css?v=20261213">
+  <link rel="stylesheet" href="css/theme.css?v=20261213">
+  <link rel="stylesheet" href="css/account.css?v=20261213">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
@@ -86,6 +86,46 @@
     </div>
   </div>
 
+  <!-- Modal Ulasan Produk (pesanan selesai) -->
+  <div id="review-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="review-title">
+    <div class="modal-content" style="max-width:480px;width:94%;">
+      <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 id="review-title" class="modal-title" style="font-size:18px;margin:0;">Beri Ulasan</h2>
+        <button id="review-close" type="button" class="modal-close-btn" style="background:none;border:none;font-size:24px;cursor:pointer;" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="review-form" novalidate>
+        <div class="modal-body" style="padding:16px 20px;display:flex;flex-direction:column;gap:14px;">
+          <div class="rv-product" id="review-product"></div>
+          <input type="hidden" id="review-tx-id">
+          <input type="hidden" id="review-product-id">
+          <fieldset class="rv-stars-input">
+            <legend>Seberapa puas kamu dengan produk ini?</legend>
+            <div class="rv-stars-row">
+              <input type="radio" name="review-rating" id="rv-r5" value="5"><label for="rv-r5" title="Sangat baik"><span class="visually-hidden">5 bintang</span></label>
+              <input type="radio" name="review-rating" id="rv-r4" value="4"><label for="rv-r4" title="Baik"><span class="visually-hidden">4 bintang</span></label>
+              <input type="radio" name="review-rating" id="rv-r3" value="3"><label for="rv-r3" title="Cukup"><span class="visually-hidden">3 bintang</span></label>
+              <input type="radio" name="review-rating" id="rv-r2" value="2"><label for="rv-r2" title="Buruk"><span class="visually-hidden">2 bintang</span></label>
+              <input type="radio" name="review-rating" id="rv-r1" value="1"><label for="rv-r1" title="Sangat buruk"><span class="visually-hidden">1 bintang</span></label>
+            </div>
+            <span class="rv-stars-word" id="review-rating-word" aria-live="polite">Pilih bintang</span>
+          </fieldset>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">Ceritakan pengalamanmu <span style="color:var(--mute);">(opsional)</span>
+            <textarea id="review-comment" class="auth-input" style="min-height:90px;" maxlength="500" placeholder="Kualitas barang, kesesuaian dengan deskripsi, kemasan…"></textarea>
+            <small style="color:var(--mute);text-align:right;" id="review-count">0/500</small>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">Link foto <span style="color:var(--mute);">(opsional, maksimal 3, satu per baris)</span>
+            <textarea id="review-images" class="auth-input" style="min-height:56px;" placeholder="https://…"></textarea>
+          </label>
+          <p style="margin:0;font-size:12px;color:var(--mute);">Ulasan tampil di halaman produk dengan nama yang disamarkan. Satu ulasan per produk untuk setiap pesanan.</p>
+        </div>
+        <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;padding:0 20px 16px;">
+          <button type="button" id="review-cancel" class="btn-line">Batal</button>
+          <button type="submit" id="review-submit" class="btn-ink">Kirim ulasan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Komplain / Retur -->
   <div id="dispute-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="dispute-title">
     <div class="modal-content" style="max-width:480px;width:94%;">
@@ -120,6 +160,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=20261114"></script>
+  <script type="module" src="js/main.js?v=20261213"></script>
 </body>
 </html>

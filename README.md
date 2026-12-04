@@ -16,6 +16,7 @@ Antarmuka web statis (HTML5, CSS3, Vanilla JavaScript ES Modules) untuk platform
 | `index.html` | Etalase utama (katalog produk, kategori, pencarian, detail variasi, keranjang, checkout multi-kurir) |
 | `login.html` | Masuk, daftar akun (Pembeli / Penjual), dan lupa kata sandi via OTP Email / WhatsApp |
 | `pesanan.html` | Daftar pesanan pembeli, pembayaran, pelacakan peta kurir (Leaflet), konfirmasi diterima, dan komplain/dispute |
+| `wishlist.html` | Wishlist saya: produk tersimpan (dengan status ketersediaan) dan toko yang diikuti |
 | `seller.html` | Konsol penjual: onboarding/sewa ruko virtual, CRUD produk & variasi, proses pesanan, dompet Escrow & penarikan saldo |
 | `admin.html` | Konsol administrator: ringkasan KPI, kelola transaksi & ekspor CSV, moderasi ruko, moderasi produk, manajemen pengguna, komplain/dispute, laporan pelanggaran, dan tiket bantuan CS |
 | `akun.html` | Pengaturan profil pengguna, alamat pengiriman, kontak, dan keamanan akun |
@@ -27,10 +28,14 @@ Antarmuka web statis (HTML5, CSS3, Vanilla JavaScript ES Modules) untuk platform
 - `js/config/api.js` — Konfigurasi base URL API (otomatis mendeteksi lokal `:8081` vs produksi Vercel), helper `apiFetch` dengan header `Authorization: Bearer`, manajemen sesi aman, dan guard 401.
 - `js/ui.js`, `js/main.js`, `js/storefront.js`, `js/categories.js` — Utilitas format Rupiah/tanggal, escape XSS, status badge transaksi/escrow, dan inisialisasi etalase.
 - `js/controller/auth.js` — Alur login, registrasi, dan reset kata sandi OTP.
-- `js/controller/product.js` — Pencarian, filter kategori, modal detail produk & variasi, ulasan/pelaporan produk.
-- `js/controller/transaction.js` — Keranjang belanja, pemilihan kurir, checkout, dan simulasi/verifikasi pembayaran.
-- `js/controller/orders.js` — Riwayat pesanan pembeli, pelacakan peta, konfirmasi diterima, pembatalan, dan pengajuan komplain.
-- `js/controller/ruko.js` — Kalkulator sewa ruko virtual, pengajuan ruko baru, dan perpanjangan sewa.
+- `js/controller/product.js` — Pencarian, filter kategori, modal detail produk & variasi, rating di kartu, daftar ulasan (balasan penjual, moderasi admin), urutan "Rating tertinggi", dan pelaporan produk.
+- `js/controller/transaction.js` — Keranjang belanja, pemilihan kurir, kode voucher per toko, checkout, dan simulasi/verifikasi pembayaran.
+- `js/controller/wishlist.js` — Tombol hati (wishlist) di kartu & detail produk, tombol Ikuti di halaman toko, dan halaman `wishlist.html` (produk tersimpan & toko diikuti).
+- `js/controller/voucher.js` — Menu Promosi di dasbor penjual: pengaturan gratis ongkir dan voucher (buat, ubah, nonaktifkan, hapus).
+- `js/controller/orders.js` — Riwayat pesanan pembeli, pelacakan peta, konfirmasi diterima, pembatalan, pengajuan komplain, dan form ulasan untuk pesanan selesai.
+- `js/controller/analytics.js` — Menu Analitik di dasbor penjual: KPI, grafik batang SVG (tanpa library) dengan tooltip & tampilan tabel, produk terlaris, dan pesanan per status.
+- `js/controller/theme.js` — Tema ruko: diterapkan ke header halaman toko lewat CSS variable dan DOM API (tanpa innerHTML), serta editor "Tampilan ruko" dengan pratinjau langsung di dasbor penjual.
+- `js/controller/ruko.js` — Pilihan paket sewa (kartu perbandingan + uji coba), sewa ruko baru, perpanjangan (bisa pindah paket), dan kelola paket di konsol admin.
 - `js/controller/dashboard.js` — Logika konsol Seller & Admin (CRUD produk, manajemen pesanan, dompet/withdraw, moderasi, dispute, laporan, ekspor CSV).
 - `js/controller/ticket.js` — Pengajuan tiket CS (pengguna) dan tabel/modal balasan tiket CS (Admin).
 - `js/controller/chat.js` — Widget chat pembeli ↔ penjual (teks + kompresi foto) dengan polling berkala.

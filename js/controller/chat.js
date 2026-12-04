@@ -3,8 +3,8 @@
 // daftar percakapan → utas pesan, kirim teks & foto, centang terkirim/dibaca.
 // "Real-time" lewat polling 2 detik (backend Vercel tidak mendukung WebSocket),
 // berhenti otomatis saat tab tidak aktif agar hemat kuota.
-import { BASE_URL, getActiveSession } from "../config/api.js?v=20261114";
-import { esc } from "../ui.js?v=20261114";
+import { BASE_URL, getActiveSession } from "../config/api.js?v=20261213";
+import { esc } from "../ui.js?v=20261213";
 
 const POLL_THREAD = 2000;
 const POLL_LIST = 5000;

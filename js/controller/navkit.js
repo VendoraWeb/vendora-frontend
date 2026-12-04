@@ -1,7 +1,7 @@
 // ─── Navigasi bersama: notifikasi (lonceng) & menu HP ────────────────────────
-import { BASE_URL, getActiveSession, logout } from "../config/api.js?v=20261114";
-import { esc } from "../ui.js?v=20261114";
-import { CATEGORIES } from "../categories.js?v=20261114";
+import { BASE_URL, getActiveSession, logout } from "../config/api.js?v=20261213";
+import { esc } from "../ui.js?v=20261213";
+import { CATEGORIES } from "../categories.js?v=20261213";
 
 const SEEN_KEY = 'vendora_notif_seen';
 const POLL_MS = 60000;
@@ -182,7 +182,7 @@ export function initMobileMenu() {
       <div class="mnav-body">
         <div class="mnav-group">
           <a href="index.html">Beranda</a>
-          ${u && u.role !== 'admin' ? '<a href="pesanan.html">Pesanan saya</a>' : (!u ? '<a href="pesanan.html">Lacak pesanan</a>' : '')}
+          ${u && u.role !== 'admin' ? '<a href="pesanan.html">Pesanan saya</a><a href="wishlist.html">Wishlist saya</a>' : (!u ? '<a href="pesanan.html">Lacak pesanan</a>' : '')}
           ${u ? '<a href="akun.html">Pengaturan akun</a>' : ''}
           ${u && u.role === 'seller' ? '<a href="seller.html">Toko saya</a>' : ''}
           ${u && u.role === 'admin' ? '<a href="admin.html">Konsol admin</a>' : ''}

@@ -20,9 +20,9 @@
   <link rel="apple-touch-icon" href="logo.png?v=102">
   <meta name="theme-color" content="#0E0E0D">
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261114">
-  <link rel="stylesheet" href="css/theme.css?v=20261114">
-  <link rel="stylesheet" href="css/storefront.css?v=20261114">
+  <link rel="stylesheet" href="css/style.css?v=20261213">
+  <link rel="stylesheet" href="css/theme.css?v=20261213">
+  <link rel="stylesheet" href="css/storefront.css?v=20261213">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -222,6 +222,7 @@
           <select id="catalog-sort">
             <option value="relevan">Paling sesuai</option>
             <option value="terlaris">Terlaris</option>
+            <option value="rating">Rating tertinggi</option>
             <option value="termurah">Harga terendah</option>
             <option value="termahal">Harga tertinggi</option>
           </select>
@@ -435,9 +436,12 @@
         <aside class="checkout-summary">
           <h4>Ringkasan pesanan</h4>
           <ul id="checkout-items" class="checkout-items"></ul>
+          <div id="checkout-vouchers" class="checkout-vouchers"></div>
           <dl class="checkout-totals">
             <div><dt>Subtotal barang</dt><dd id="checkout-subtotal">Rp 0</dd></div>
+            <div id="checkout-voucher-row" hidden><dt>Diskon voucher</dt><dd id="checkout-voucher-total" class="cv-minus">−Rp 0</dd></div>
             <div><dt id="checkout-shipping-label">Ongkos kirim</dt><dd id="checkout-shipping-cost">Rp 18.000</dd></div>
+            <div id="checkout-freeship-row" hidden><dt>Gratis ongkir dari toko</dt><dd id="checkout-freeship-total" class="cv-minus">−Rp 0</dd></div>
             <div class="checkout-grand"><dt>Total bayar</dt><dd class="snap-amount" id="snap-amount-display">Rp 0</dd></div>
           </dl>
           <button type="button" class="btn-ink pay-now-btn" id="pay-now-btn">Bayar sekarang</button>
@@ -447,8 +451,8 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=20261114"></script>
-  <script src="js/storefront.js?v=20261114" defer></script>
+  <script type="module" src="js/main.js?v=20261213"></script>
+  <script src="js/storefront.js?v=20261213" defer></script>
 
 
 </body>

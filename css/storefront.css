@@ -1445,7 +1445,7 @@ footer.sf-footer .sf-footer-grid a:not(.nav-logo):not(.vlogo):hover { color: #ff
 .shop-head-actions .btn-line { height: 40px; }
 .shop-head-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
   margin: 20px 0 0;
   padding-top: 20px;

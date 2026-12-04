@@ -1,8 +1,11 @@
-import { BASE_URL, getActiveSession, clearActiveSession, authHeaders } from "../config/api.js?v=20261114";
-import { esc, fmtRp, fmtRpShort, fmtDate, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261114";
-import { CATEGORIES, categoryOf } from "../categories.js?v=20261114";
-import { loadMyShop, renderLeaseCard, initRentOnboarding } from "./ruko.js?v=20261114";
-import { isLegacyMockName } from "./product.js?v=20261114";
+import { BASE_URL, getActiveSession, clearActiveSession, authHeaders } from "../config/api.js?v=20261213";
+import { esc, fmtRp, fmtRpShort, fmtDate, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261213";
+import { CATEGORIES, categoryOf } from "../categories.js?v=20261213";
+import { loadMyShop, renderLeaseCard, initRentOnboarding, initAdminPlans } from "./ruko.js?v=20261213";
+import { isLegacyMockName } from "./product.js?v=20261213";
+import { initSellerVouchers, initSellerFreeShipping } from "./voucher.js?v=20261213";
+import { initSellerTheme } from "./theme.js?v=20261213";
+import { initSellerAnalytics } from "./analytics.js?v=20261213";
 
 let activeShopIdCache = '';
 function setActiveShopId(id) {
@@ -432,7 +435,37 @@ async function checkSellerShop() {
 
   loadSellerProducts(myShop.id);
   loadSellerStats(myShop.id);
+  initSellerVouchers();
+  initSellerFreeShipping(myShop);
+  loadSellerTier();
+  initSellerTheme(myShop);
+  initSellerAnalytics(myShop);
   renderLeaseCard(myShop, { onChange: () => checkSellerShop() });
+}
+
+// Badge Toko Terpercaya: status & syarat yang belum terpenuhi (dinilai ulang berkala oleh admin)
+function loadSellerTier() {
+  fetch(`${BASE_URL}/shop/tier`).then(r => r.json()).then(res => {
+    if (res.status !== 200) return;
+    const d = res.data || {};
+    const trusted = d.tier === 'terpercaya';
+    setHTML('shop-tier-badge', trusted ? statusDot('Toko Terpercaya', 'good') : statusDot('Standar', ''));
+    const detail = $id('shop-tier-detail');
+    const list = $id('shop-tier-missing');
+    const r = d.rules || {};
+    const s = d.stats || {};
+    if (!detail || !list) return;
+    detail.hidden = false;
+    const rows = [
+      [`Pesanan selesai ${r.WindowDays || 30} hari terakhir`, `${s.completed_orders || 0} / ${r.MinOrders}`, (s.completed_orders || 0) >= r.MinOrders],
+      ['Rating rata-rata', s.rating_count >= r.MinRatingCount ? `${Number(s.rating_avg || 0).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / min. ${Number(r.MinRating || 0).toLocaleString('id-ID', { minimumFractionDigits: 1 })}` : `${s.rating_count || 0} dari ${r.MinRatingCount} ulasan`, s.rating_count >= r.MinRatingCount && s.rating_avg >= r.MinRating],
+      ['Sengketa kalah', `${s.disputes_lost || 0} (maks. ${Math.round((r.MaxDisputeLost || 0) * 100)}%)`, !(d.missing || []).some(m => m.startsWith('Sengketa'))],
+      ['Ruko aktif', s.status === 'active' ? 'Ya' : 'Tidak', s.status === 'active'],
+    ];
+    list.innerHTML = rows.map(([label, val, ok]) => `<li class="${ok ? 'is-ok' : 'is-miss'}"><span>${esc(label)}</span><b>${esc(val)}</b></li>`).join('') +
+      `<li class="tier-note">${trusted ? 'Badge tampil di produk & halaman rukomu.' : 'Badge dinilai ulang berkala oleh admin setelah semua syarat terpenuhi.'}</li>`;
+    detail.open = !trusted;
+  }).catch(() => {});
 }
 
 function loadSellerStats(shopId) {
@@ -448,8 +481,10 @@ function loadSellerStats(shopId) {
         .map(t => {
           // hanya item milik toko ini
           const items = (t.items || []).filter(i => i.shop_id === shopId || myProductIds.has(i.product_id));
+          // Potongan voucher ruko ini ditanggung penjual, jadi mengurangi omzet
+          const voucherCut = t.shop_id === shopId ? Number(t.voucher_discount || 0) : 0;
           return { tx: t, items, status: normStatus(t.status),
-                   revenue: items.reduce((s, i) => s + i.price * i.quantity, 0) };
+                   revenue: Math.max(0, items.reduce((s, i) => s + i.price * i.quantity, 0) - voucherCut) };
         })
         .filter(o => o.items.length > 0)
         .sort((a, b) => new Date(b.tx.created_at) - new Date(a.tx.created_at));
@@ -813,6 +848,24 @@ let cachedAdminReports = [];
 
 export function initAdminDashboard() {
   autoLabelTables();
+  initAdminPlans();
+  // Badge Toko Terpercaya: penilaian ulang manual (bisa juga dipanggil cron harian)
+  $id('btn-recompute-tiers')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.textContent = 'Menilai…';
+    try {
+      const res = await fetch(`${BASE_URL}/admin/shops/recompute-tiers`, { method: 'POST' }).then(r => r.json());
+      if (res.status !== 200) throw new Error(res.message || 'Gagal menilai ulang');
+      showAlert(res.message, 'success');
+      loadAdminEcosystem();
+    } catch (err) {
+      showAlert(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Hitung ulang badge';
+    }
+  });
   const session = getActiveSession();
   const lockAdminView = (msg, headTitle = 'Akses ditolak') => {
     document.body.classList.add('is-locked');
@@ -1062,7 +1115,7 @@ function renderAdminTransactionsTable() {
 
     // Hanya tampilkan sub-rincian jika ada ongkir (> 0) atau total berbeda dari subtotal, dan selalu sertakan nominalnya
     const amountSubHTML = (shipping > 0 || (subtotal > 0 && Math.abs(total - subtotal) > 1))
-      ? `<span class="sub">Subtotal: ${fmtRp(subtotal)} · Ongkir: ${fmtRp(shipping)}</span>`
+      ? `<span class="sub">Subtotal: ${fmtRp(subtotal)}${t.voucher_discount ? ` · Voucher ${esc(t.voucher_code || '')}: −${fmtRp(t.voucher_discount)}` : ''} · Ongkir: ${fmtRp(shipping)}${t.shipping_subsidy ? ` (subsidi toko −${fmtRp(t.shipping_subsidy)})` : ''}</span>`
       : '';
 
     const staleBadge = isStalePendingOrder(t, 24)
@@ -1609,7 +1662,7 @@ function loadAdminEcosystem() {
             <td title="${esc(ownerTooltip)}"><span class="strong">${esc(owners[s.owner_id] || '–')}</span></td>
             <td class="num">${fmtRp(s.rental_price)}</td>
             <td>${fmtDate(s.rental_expires)}<span class="sub">${statusDot(lease.text, lease.tone)}</span></td>
-            <td>${shopStatusBadge(s)}</td>
+            <td>${shopStatusBadge(s)}${s.tier === 'terpercaya' ? '<span class="sub tier-sub">Toko Terpercaya</span>' : ''}</td>
             <td class="actions"><div class="row-actions">${statusBtn}<button class="btn-sm btn-sm--danger btn-delete-shop" data-id="${esc(s.id)}" data-name="${esc(s.name)}" type="button">Hapus</button></div></td>
           </tr>`;
       }).join('');

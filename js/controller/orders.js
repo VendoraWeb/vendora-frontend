@@ -1,8 +1,8 @@
 // ─── Halaman "Pesanan saya" (pesanan.html) ───────────────────────────────────
-import { BASE_URL, getActiveSession } from "../config/api.js?v=20261114";
-import { esc, fmtRp, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261114";
-import { loadCatalogData, isLegacyMockName, cartItemFor } from "./product.js?v=20261114";
-import { addToCart } from "./transaction.js?v=20261114";
+import { BASE_URL, getActiveSession } from "../config/api.js?v=20261213";
+import { esc, fmtRp, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261213";
+import { loadCatalogData, isLegacyMockName, cartItemFor } from "./product.js?v=20261213";
+import { addToCart } from "./transaction.js?v=20261213";
 
 const $ = (id) => document.getElementById(id);
 const notify = (msg, type) => { if (window.showAlert) window.showAlert(msg, type); };
@@ -45,6 +45,24 @@ let orders = [];
 let filter = 'all';
 let query = '';
 let catalog = { products: [], shops: {} };
+// Ulasan milik pembeli: kunci "transaksi:produk" → ulasan (satu ulasan per produk per pesanan)
+let myReviews = new Map();
+const reviewKey = (txId, productId) => `${txId}:${productId}`;
+const RATING_WORDS = { 1: 'Sangat buruk', 2: 'Buruk', 3: 'Cukup', 4: 'Baik', 5: 'Sangat baik' };
+
+/** Status ulasan satu barang pada pesanan selesai: bintang yang sudah diberi, atau tombol ulasan. */
+function itemReviewHTML(o, i) {
+  if (o.status !== 'success' || i.legacy || !i.product_id) return '';
+  const rv = myReviews.get(reviewKey(o.tx.id, i.product_id));
+  if (rv) {
+    return `<span class="order-item-review" aria-label="Ulasanmu: ${rv.rating} dari 5 bintang">
+      <span class="rv-mini-stars" aria-hidden="true">${'★'.repeat(rv.rating)}<span>${'★'.repeat(5 - rv.rating)}</span></span>
+      Ulasanmu${rv.seller_reply ? ' · dibalas penjual' : ''}</span>`;
+  }
+  return `<button type="button" class="order-item-review-btn" data-review-tx="${esc(o.tx.id)}" data-review-pid="${esc(i.product_id)}">
+    <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    Beri ulasan</button>`;
+}
 
 function enrich(t) {
   const items = (t.items || []).map(i => {
@@ -133,6 +151,7 @@ function renderList() {
                     <span class="order-item-name">${esc(i.displayName)}</span>
                     ${i.variant ? `<span class="order-item-variant">Variasi: ${esc(i.variant)}</span>` : ''}
                     <span class="order-item-qty">×${i.quantity}</span>
+                    ${itemReviewHTML(o, i)}
                   </div>
                   <span class="order-item-price">${fmtRp(i.price * i.quantity)}</span>
                 </li>`).join('')}
@@ -159,6 +178,8 @@ function renderList() {
           <div class="order-sum">
             <span>Total pesanan</span>
             <b>${fmtRp(t.total_amount)}</b>
+            ${t.voucher_discount ? `<small class="order-voucher">Voucher ${esc(t.voucher_code || '')} −${fmtRp(t.voucher_discount)}</small>` : ''}
+            ${t.shipping_subsidy ? `<small class="order-voucher">Gratis ongkir −${fmtRp(t.shipping_subsidy)}</small>` : ''}
           </div>
           <div class="order-actions">
             ${TRACKABLE.has(o.status) && t.tracking_history ? `<button type="button" class="btn-line btn-line--sm" data-track="${esc(t.id)}">Lacak paket</button>` : ''}
@@ -186,11 +207,13 @@ export async function initOrdersPage() {
   $('orders-app').hidden = false;
 
   async function reloadOrders() {
-    const [txRes, cat] = await Promise.all([
+    const [txRes, cat, rvRes] = await Promise.all([
       fetch(`${BASE_URL}/transactions?mine=1`).then(r => r.json()),
       loadCatalogData(),
+      fetch(`${BASE_URL}/reviews/mine`).then(r => r.json()).catch(() => ({ data: [] })),
     ]);
     catalog = cat;
+    myReviews = new Map((rvRes.data || []).map(r => [reviewKey(r.transaction_id, r.product_id), r]));
     orders = (txRes.data || [])
       .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
       .map(enrich);
@@ -243,6 +266,74 @@ export async function initOrdersPage() {
     } catch (err) {
       act.disabled = false;
       if (window.showAlert) window.showAlert(err.message, 'error');
+    }
+  });
+
+  // Form ulasan produk (pesanan selesai)
+  const reviewModal = $('review-modal');
+  const closeReview = () => reviewModal?.classList.remove('active');
+  $('review-close')?.addEventListener('click', closeReview);
+  $('review-cancel')?.addEventListener('click', closeReview);
+  reviewModal?.addEventListener('click', (e) => { if (e.target === reviewModal) closeReview(); });
+  reviewModal?.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeReview(); });
+  reviewModal?.querySelectorAll('input[name="review-rating"]').forEach(r => r.addEventListener('change', () => {
+    $('review-rating-word').textContent = RATING_WORDS[r.value] || 'Pilih bintang';
+    $('review-rating-word').classList.remove('is-error');
+  }));
+  $('review-comment')?.addEventListener('input', (e) => { $('review-count').textContent = `${e.target.value.length}/500`; });
+
+  $('orders-list').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-review-tx]');
+    if (!btn) return;
+    const o = orders.find(x => x.tx.id === btn.dataset.reviewTx);
+    const item = o && o.items.find(i => i.product_id === btn.dataset.reviewPid);
+    if (!item) return;
+    $('review-form').reset();
+    $('review-count').textContent = '0/500';
+    $('review-rating-word').textContent = 'Pilih bintang';
+    $('review-rating-word').classList.remove('is-error');
+    $('review-tx-id').value = o.tx.id;
+    $('review-product-id').value = item.product_id;
+    $('review-product').innerHTML = `
+      <span class="order-thumb"${item.image ? ` style="background-image:url('${esc(item.image)}')"` : ''} aria-hidden="true"></span>
+      <span><b>${esc(item.displayName)}</b>${item.variant ? `<small>Variasi: ${esc(item.variant)}</small>` : ''}</span>`;
+    reviewModal.classList.add('active');
+    setTimeout(() => reviewModal.querySelector('#rv-r5')?.focus(), 150);
+  });
+
+  $('review-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const picked = reviewModal.querySelector('input[name="review-rating"]:checked');
+    if (!picked) {
+      $('review-rating-word').textContent = 'Pilih jumlah bintang dulu';
+      $('review-rating-word').classList.add('is-error');
+      return;
+    }
+    const submit = $('review-submit');
+    submit.disabled = true;
+    try {
+      const res = await fetch(`${BASE_URL}/reviews`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          transaction_id: $('review-tx-id').value,
+          product_id: $('review-product-id').value,
+          rating: Number(picked.value),
+          comment: $('review-comment').value.trim(),
+          images: ($('review-images').value || '').split('\n').map(s => s.trim()).filter(Boolean),
+        }),
+      }).then(r => r.json());
+      if (res.status === 201 || res.status === 409) {
+        closeReview();
+        await reloadOrders();
+        notify(res.status === 201 ? 'Terima kasih! Ulasanmu sudah tayang di halaman produk.' : res.message, res.status === 201 ? 'success' : 'error');
+      } else {
+        notify(res.message || 'Gagal mengirim ulasan.', 'error');
+      }
+    } catch (err) {
+      notify('Gagal terhubung ke server.', 'error');
+    } finally {
+      submit.disabled = false;
     }
   });
 

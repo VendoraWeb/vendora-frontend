@@ -11,9 +11,9 @@
   <link rel="apple-touch-icon" href="logo.png?v=102">
   <meta name="theme-color" content="#0E0E0D">
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261114">
-  <link rel="stylesheet" href="css/theme.css?v=20261114">
-  <link rel="stylesheet" href="css/console.css?v=20261114">
+  <link rel="stylesheet" href="css/style.css?v=20261213">
+  <link rel="stylesheet" href="css/theme.css?v=20261213">
+  <link rel="stylesheet" href="css/console.css?v=20261125">
 </head>
 <body class="console-page">
 
@@ -39,6 +39,18 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
           <span class="item-text">Pesanan</span>
           <span class="nav-badge" id="nav-pending-badge" aria-label="pesanan perlu dikonfirmasi"></span>
+        </button>
+        <button class="sidebar-item" id="menu-analitik" type="button" data-sub="Penjualan, produk terlaris, dan kunjungan tokomu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="20" x2="20" y2="20"/><rect x="5" y="11" width="3" height="6" rx="1"/><rect x="10.5" y="7" width="3" height="10" rx="1"/><rect x="16" y="4" width="3" height="13" rx="1"/></svg>
+          <span class="item-text">Analitik</span>
+        </button>
+        <button class="sidebar-item" id="menu-voucher" type="button" data-sub="Voucher dan gratis ongkir, dibayar dari pendapatan ruko">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 012-2h14a2 2 0 012 2v2a2 2 0 000 4v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 000-4z"/><line x1="9" y1="6" x2="9" y2="18" stroke-dasharray="2 2.5"/></svg>
+          <span class="item-text">Promosi</span>
+        </button>
+        <button class="sidebar-item" id="menu-tampilan" type="button" data-sub="Warna, logo, banner, dan tautan sosial halaman tokomu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 000 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0022 9.8C22 5.5 17.5 2 12 2z"/></svg>
+          <span class="item-text">Tampilan ruko</span>
         </button>
         <button class="sidebar-item" id="menu-ruko" type="button" data-sub="Masa sewa dan perpanjangan">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0z"/><path d="M5 13v8h14v-8"/><path d="M10 21v-5h4v5"/></svg>
@@ -99,7 +111,7 @@
 
             <form id="rent-shop-form" class="onboard-form" novalidate>
               <h1>Sewa ruko virtual</h1>
-              <p>Rp 15.000 per hari. Ruko tampil di katalog setelah diverifikasi admin.</p>
+              <p>Pilih paket sesuai kebutuhan tokomu. Ruko tampil di katalog setelah diverifikasi admin.</p>
 
               <div class="form-group">
                 <label for="shop-name">Nama toko</label>
@@ -110,6 +122,11 @@
                 <textarea id="shop-desc" class="form-control" rows="3" placeholder="Apa yang kamu jual? Ceritakan singkat ke pembeli." required></textarea>
               </div>
 
+              <fieldset class="plan-cards" id="plan-cards">
+                <legend>Paket</legend>
+                <p class="plan-cards-empty">Memuat paket…</p>
+              </fieldset>
+
               <fieldset class="plan-picker">
                 <legend>Durasi sewa</legend>
                 <label class="plan"><input type="radio" name="rent-plan" value="30" checked><span><b>30 hari</b><small>–</small></span></label>
@@ -118,6 +135,7 @@
               </fieldset>
 
               <div class="onboard-total"><span>Total bayar</span><b id="rent-total">–</b></div>
+              <p class="onboard-trial" id="rent-trial" hidden></p>
               <button type="submit" class="btn-ink">Lanjut ke pembayaran</button>
 
             </form>
@@ -194,7 +212,12 @@
                 <dl class="info-rows">
                   <div><dt>Status</dt><dd id="shop-status-badge">–</dd></div>
                   <div><dt>Berlaku sampai</dt><dd id="shop-expires-badge">–</dd></div>
+                  <div><dt>Badge</dt><dd id="shop-tier-badge">–</dd></div>
                 </dl>
+                <details class="tier-detail" id="shop-tier-detail" hidden>
+                  <summary>Syarat Toko Terpercaya</summary>
+                  <ul id="shop-tier-missing"></ul>
+                </details>
                 <button type="button" class="btn-ink btn-block" data-goto="menu-ruko">Perpanjang sewa</button>
               </div>
             </div>
@@ -264,6 +287,171 @@
             </div>
           </section>
 
+          <!-- ── Voucher toko ── -->
+          <div id="view-voucher" class="console-section promo-stack" style="display: none;">
+          <section class="card freeship-card" id="freeship-card" aria-labelledby="freeship-title">
+            <form id="freeship-form" novalidate>
+              <div class="freeship-head">
+                <div>
+                  <h2 class="card-title" id="freeship-title">Gratis ongkir</h2>
+                  <p class="card-sub">Ongkir pembeli dipotong sampai batas subsidi. Subsidi dibayar dari pendapatanmu saat dana pesanan cair, dan tercatat di riwayat dompet.</p>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="fs-enabled" role="switch">
+                  <span class="switch-track" aria-hidden="true"></span>
+                  <span class="switch-label" id="fs-enabled-label">Nonaktif</span>
+                </label>
+              </div>
+              <div class="form-grid freeship-fields">
+                <div class="form-group">
+                  <label for="fs-min">Minimal belanja <span class="label-opt">(setelah voucher)</span></label>
+                  <div class="input-prefix"><span>Rp</span><input type="number" id="fs-min" class="form-control" min="0" placeholder="0"></div>
+                </div>
+                <div class="form-group">
+                  <label for="fs-max">Batas subsidi per pesanan</label>
+                  <div class="input-prefix"><span>Rp</span><input type="number" id="fs-max" class="form-control" min="1000" max="100000" placeholder="15000"></div>
+                  <span class="form-hint">Ongkir kurir Rp 18.000–35.000. Maksimal Rp 100.000.</span>
+                </div>
+              </div>
+              <p class="freeship-preview" id="fs-preview" aria-live="polite"></p>
+              <p id="fs-error" class="form-error" role="alert" hidden></p>
+              <div class="freeship-actions"><button type="submit" class="btn-ink btn-ink--sm" id="fs-submit">Simpan pengaturan</button></div>
+            </form>
+          </section>
+
+          <section class="card card--flush">
+            <div class="card-head">
+              <div class="card-head-title">
+                <h2 class="card-title">Voucher toko</h2>
+                <span id="voucher-count-badge" class="count-badge"></span>
+              </div>
+              <button type="button" class="btn-ink btn-ink--sm" data-voucher-new>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Buat voucher
+              </button>
+            </div>
+            <p class="voucher-note">Potongan voucher dibayar dari pendapatan rukomu. Komisi Vendora 2,5% dihitung dari harga setelah potongan. Kuota kembali bila pesanan dibatalkan sebelum dikirim.</p>
+            <div id="seller-vouchers"><div class="table-empty">Memuat voucher…</div></div>
+          </section>
+          </div>
+
+          <!-- ── Analitik ── -->
+          <div id="view-analitik" class="console-section" style="display: none;">
+            <div class="card an-locked" id="an-locked" hidden>
+              <h2 class="card-title">Analitik belum tersedia</h2>
+              <p class="card-sub">Paket <b id="an-locked-plan">Basic</b> belum termasuk analitik penjual. Naikkan ke paket Grow atau Advanced untuk melihat tren penjualan, produk terlaris, dan kunjungan toko.</p>
+              <button type="button" class="btn-ink btn-ink--sm" data-goto="menu-ruko">Lihat paket di Sewa ruko</button>
+            </div>
+            <div id="an-app" class="an-app" hidden>
+              <div class="an-filters" role="toolbar" aria-label="Filter analitik">
+                <div class="seg" id="an-range" role="group" aria-label="Rentang">
+                  <button type="button" data-value="7" aria-pressed="false">7 hari</button>
+                  <button type="button" data-value="30" aria-pressed="true">30 hari</button>
+                  <button type="button" data-value="90" aria-pressed="false">90 hari</button>
+                </div>
+                <div class="seg" id="an-group" role="group" aria-label="Kelompokkan">
+                  <button type="button" data-value="day" aria-pressed="true">Harian</button>
+                  <button type="button" data-value="week" aria-pressed="false">Mingguan</button>
+                </div>
+              </div>
+              <div class="kpi-grid an-kpis" id="an-kpis"></div>
+              <section class="card an-chart-card" aria-labelledby="an-chart-title">
+                <div class="an-chart-head">
+                  <div>
+                    <h2 class="card-title" id="an-chart-title">Omzet per hari</h2>
+                    <p class="an-chart-total">Total <b id="an-chart-total">–</b></p>
+                  </div>
+                  <div class="seg" id="an-metric" role="group" aria-label="Metrik grafik">
+                    <button type="button" data-value="revenue" aria-pressed="true">Omzet</button>
+                    <button type="button" data-value="orders" aria-pressed="false">Pesanan</button>
+                    <button type="button" data-value="visits" aria-pressed="false">Kunjungan</button>
+                  </div>
+                </div>
+                <div class="an-chart" id="an-chart"></div>
+                <button type="button" class="link-btn an-table-toggle" id="an-table-toggle" aria-controls="an-table" aria-expanded="false">Lihat sebagai tabel</button>
+                <div class="table-wrap an-table" id="an-table" hidden></div>
+              </section>
+              <div class="console-grid console-grid--2-1">
+                <section class="card card--flush" aria-labelledby="an-top-title">
+                  <div class="card-head"><h2 class="card-title" id="an-top-title">Produk terlaris</h2></div>
+                  <div class="table-wrap" id="an-top"></div>
+                </section>
+                <section class="card" aria-labelledby="an-status-title">
+                  <h2 class="card-title" id="an-status-title">Pesanan menurut status</h2>
+                  <div id="an-status"></div>
+                </section>
+              </div>
+              <p class="an-note">Kunjungan dihitung sekali per sesi browser per pengunjung, tanpa menyimpan data pribadi. Kunjungan pemilik ruko tidak dihitung.</p>
+            </div>
+          </div>
+
+          <!-- ── Tampilan ruko (tema) ── -->
+          <div id="view-tampilan" class="console-section" style="display: none;">
+          <div class="theme-editor">
+            <div class="card theme-locked" id="theme-locked" hidden>
+              <h2 class="card-title">Kustomisasi tampilan belum tersedia</h2>
+              <p class="card-sub">Paket <b id="theme-locked-plan">Basic</b> memakai tampilan bawaan Vendora. Naikkan ke paket Grow atau Advanced untuk mengatur warna, logo, banner, dan tautan sosial tokomu.</p>
+              <button type="button" class="btn-ink btn-ink--sm" data-goto="menu-ruko">Lihat paket di Sewa ruko</button>
+            </div>
+            <form class="card theme-form" id="theme-form" novalidate hidden>
+              <h2 class="card-title">Atur tampilan</h2>
+              <fieldset class="theme-layouts">
+                <legend>Tata letak</legend>
+                <label><input type="radio" name="th-layout" value="classic"><span class="tl tl--classic" aria-hidden="true"><i></i><b></b></span>Klasik</label>
+                <label><input type="radio" name="th-layout" value="banner"><span class="tl tl--banner" aria-hidden="true"><i></i><b></b></span>Banner besar</label>
+                <label><input type="radio" name="th-layout" value="minimal"><span class="tl tl--minimal" aria-hidden="true"><i></i><b></b></span>Minimal</label>
+              </fieldset>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="th-primary-hex">Warna utama</label>
+                  <div class="color-field"><input type="color" id="th-primary" aria-label="Pilih warna utama"><input type="text" id="th-primary-hex" class="form-control" maxlength="7" placeholder="#0b5d4b" autocomplete="off"></div>
+                </div>
+                <div class="form-group">
+                  <label for="th-accent-hex">Warna aksen</label>
+                  <div class="color-field"><input type="color" id="th-accent" aria-label="Pilih warna aksen"><input type="text" id="th-accent-hex" class="form-control" maxlength="7" placeholder="#f4b63d" autocomplete="off"></div>
+                </div>
+                <p class="form-hint span-2" id="th-contrast" aria-live="polite"></p>
+                <div class="form-group span-2">
+                  <label for="th-logo">URL logo <span class="label-opt">(https, persegi)</span></label>
+                  <input type="url" id="th-logo" class="form-control" placeholder="https://…" inputmode="url">
+                </div>
+                <div class="form-group span-2">
+                  <label for="th-banner">URL banner <span class="label-opt">(https, lebar 3:1; tidak dipakai di tata letak Minimal)</span></label>
+                  <input type="url" id="th-banner" class="form-control" placeholder="https://…" inputmode="url">
+                </div>
+                <div class="form-group span-2">
+                  <label for="th-tagline">Tagline</label>
+                  <input type="text" id="th-tagline" class="form-control" maxlength="120" placeholder="mis. Kopi lokal pilihan, sangrai tiap minggu">
+                  <span class="form-hint" id="th-tagline-count">0/120</span>
+                </div>
+                <div class="form-group"><label for="th-instagram">Instagram</label><input type="text" id="th-instagram" class="form-control" placeholder="@namatoko" autocomplete="off"></div>
+                <div class="form-group"><label for="th-tiktok">TikTok</label><input type="text" id="th-tiktok" class="form-control" placeholder="@namatoko" autocomplete="off"></div>
+                <div class="form-group span-2"><label for="th-website">Situs web</label><input type="url" id="th-website" class="form-control" placeholder="https://…" inputmode="url"></div>
+              </div>
+              <p id="th-error" class="form-error" role="alert" hidden></p>
+              <div class="theme-actions">
+                <button type="button" class="btn-line btn-line--sm" id="th-reset">Kembalikan bawaan</button>
+                <button type="submit" class="btn-ink btn-ink--sm" id="th-submit">Simpan tampilan</button>
+              </div>
+            </form>
+            <div class="theme-preview-wrap" id="theme-preview-wrap">
+              <p class="theme-preview-label">Pratinjau halaman toko</p>
+              <section class="shop-head" id="theme-preview" aria-label="Pratinjau header toko">
+                <div class="shop-head-main">
+                  <span class="shop-head-avatar" aria-hidden="true">R</span>
+                  <div class="shop-head-id">
+                    <h1>Ruko</h1>
+                    <span class="shop-head-badges"><span class="v-status v-status--good">Diverifikasi admin</span></span>
+                    <p class="shop-head-desc"></p>
+                  </div>
+                  <div class="shop-head-actions"><span class="btn-ink follow-btn" aria-hidden="true">Ikuti</span></div>
+                </div>
+              </section>
+              <div class="theme-preview-chips" aria-hidden="true"><span class="filter-chip active">Semua</span><span class="filter-chip">Kopi</span><span class="filter-chip">Alat seduh</span></div>
+            </div>
+          </div>
+          </div>
+
           <!-- ── Sewa ruko: masa sewa & perpanjangan ── -->
           <section id="view-ruko" class="console-section" style="display: none;">
             <div class="card lease-card" id="lease-card"><div class="table-empty">Memuat data sewa…</div></div>
@@ -312,6 +500,67 @@
   </div>
 
   <!-- ═══ Modal: tambah produk ═══ -->
+  <div id="voucher-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="voucher-modal-title">
+    <div class="modal-content v-modal">
+      <div class="modal-header">
+        <h2 id="voucher-modal-title" class="modal-title">Buat voucher</h2>
+        <button id="voucher-close" type="button" class="modal-close-btn" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="voucher-form" novalidate>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="vc-code">Kode voucher</label>
+              <input type="text" id="vc-code" class="form-control voucher-code-input" placeholder="HEMAT10" maxlength="20" autocomplete="off" required>
+              <span class="form-hint">3–20 huruf/angka, tidak bisa diubah setelah dibuat.</span>
+            </div>
+            <div class="form-group">
+              <label for="vc-type">Jenis potongan</label>
+              <select id="vc-type" class="form-control">
+                <option value="percent">Persen</option>
+                <option value="fixed">Potongan tetap (Rp)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="vc-value">Besar potongan</label>
+              <div class="input-prefix"><span id="vc-value-prefix">%</span><input type="number" id="vc-value" class="form-control" min="1" required></div>
+            </div>
+            <div class="form-group" id="vc-max-wrap">
+              <label for="vc-max">Maksimal potongan</label>
+              <div class="input-prefix"><span>Rp</span><input type="number" id="vc-max" class="form-control" min="0" placeholder="20000"></div>
+            </div>
+            <div class="form-group">
+              <label for="vc-min">Minimal belanja <span class="label-opt">(opsional)</span></label>
+              <div class="input-prefix"><span>Rp</span><input type="number" id="vc-min" class="form-control" min="0" placeholder="0"></div>
+            </div>
+            <div class="form-group">
+              <label for="vc-quota">Kuota total</label>
+              <input type="number" id="vc-quota" class="form-control" min="1" required>
+            </div>
+            <div class="form-group">
+              <label for="vc-per-buyer">Maks. per pembeli</label>
+              <input type="number" id="vc-per-buyer" class="form-control" min="1" required>
+            </div>
+            <div class="form-group">
+              <label for="vc-start">Mulai</label>
+              <input type="date" id="vc-start" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label for="vc-end">Berakhir</label>
+              <input type="date" id="vc-end" class="form-control" required>
+              <span class="form-hint">Paling lama 1 tahun.</span>
+            </div>
+          </div>
+          <p id="vc-error" class="form-error" role="alert" hidden></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="voucher-cancel" class="btn-line">Batal</button>
+          <button type="submit" id="voucher-submit" class="btn-ink">Simpan voucher</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="add-product-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="add-product-title">
     <div class="modal-content v-modal">
       <div class="modal-header">
@@ -466,7 +715,10 @@
         'menu-dashboard': document.getElementById('view-dashboard'),
         'menu-produk': document.getElementById('view-produk'),
         'menu-pesanan': document.getElementById('view-pesanan'),
-        'menu-ruko': document.getElementById('view-ruko')
+        'menu-ruko': document.getElementById('view-ruko'),
+        'menu-voucher': document.getElementById('view-voucher'),
+        'menu-tampilan': document.getElementById('view-tampilan'),
+        'menu-analitik': document.getElementById('view-analitik')
       };
       var titleEl = document.getElementById('seller-page-title');
       var subEl = document.getElementById('seller-page-sub');
@@ -491,7 +743,7 @@
       document.querySelectorAll('[data-goto]').forEach(function (btn) {
         btn.addEventListener('click', function () { showSection(btn.dataset.goto); });
       });
-      showSection(location.hash === '#pesanan' ? 'menu-pesanan' : location.hash === '#ruko' ? 'menu-ruko' : 'menu-dashboard');
+      showSection(location.hash === '#pesanan' ? 'menu-pesanan' : location.hash === '#ruko' ? 'menu-ruko' : (location.hash === '#voucher' || location.hash === '#promosi') ? 'menu-voucher' : location.hash === '#tampilan' ? 'menu-tampilan' : location.hash === '#analitik' ? 'menu-analitik' : 'menu-dashboard');
 
       // Pratinjau foto produk
       document.querySelectorAll('[data-preview]').forEach(function (input) {
@@ -515,6 +767,6 @@
     })();
   </script>
 
-  <script type="module" src="js/main.js?v=20261114"></script>
+  <script type="module" src="js/main.js?v=20261213"></script>
 </body>
 </html>

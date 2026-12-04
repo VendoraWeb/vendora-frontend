@@ -1,6 +1,6 @@
-import { BASE_URL, getActiveSession } from "../config/api.js?v=20261114";
-import { esc } from "../ui.js?v=20261114";
-import { loadCatalogProducts }         from "./product.js?v=20261114";
+import { BASE_URL, getActiveSession } from "../config/api.js?v=20261213";
+import { esc } from "../ui.js?v=20261213";
+import { loadCatalogProducts, freeShipOf } from "./product.js?v=20261213";
 
 // ─── Alert helper ──────────────────────────────────────────────────────────
 function showAlert(message, type) {
@@ -379,18 +379,110 @@ export async function executeCheckout() {
     const shipCostEl = document.getElementById('checkout-shipping-cost');
     const shipLabelEl = document.getElementById('checkout-shipping-label');
     const shopCount = new Set(selectedCart.map(item => item.shopId || item.shopName || item.id)).size || 1;
+
+    // Voucher toko: satu kode per toko. Potongan di sini hanya pratinjau dari server;
+    // saat bayar, server menghitung ulang dari harga di database.
+    const shopGroups = [];
+    selectedCart.forEach(item => {
+      if (!item.shopId) return;
+      let g = shopGroups.find(x => x.shopId === item.shopId);
+      if (!g) { g = { shopId: item.shopId, shopName: item.shopName || 'Toko', subtotal: 0 }; shopGroups.push(g); }
+      g.subtotal += item.price * item.quantity;
+    });
+    const applied = {}; // shopId → { code, discount }
+    const voucherTotal = () => Object.values(applied).reduce((s, v) => s + v.discount, 0);
+
     const refreshGrandTotal = () => {
       const opt = courierSelect ? courierSelect.options[courierSelect.selectedIndex] : null;
       const perShop = opt ? (parseFloat(opt.dataset.cost || '18000') || 18000) : 18000;
       const shipCost = perShop * shopCount;
+      const discount = voucherTotal();
+      // Gratis ongkir (ditanggung penjual): sama dengan aturan server — belanja per toko
+      // setelah voucher >= minimal, subsidi = min(ongkir toko, batas subsidi)
+      const subsidy = shopGroups.reduce((sum, g) => {
+        const fs = freeShipOf(g.shopId);
+        const goods = g.subtotal - ((applied[g.shopId] && applied[g.shopId].discount) || 0);
+        return fs && goods >= (fs.min_order || 0) ? sum + Math.floor(Math.min(perShop, fs.max_subsidy)) : sum;
+      }, 0);
+      const fsRow = document.getElementById('checkout-freeship-row');
+      if (fsRow) {
+        fsRow.hidden = !subsidy;
+        document.getElementById('checkout-freeship-total').textContent = '−Rp ' + subsidy.toLocaleString('id-ID');
+      }
       if (shipCostEl) shipCostEl.textContent = 'Rp ' + shipCost.toLocaleString('id-ID');
       if (shipLabelEl) shipLabelEl.textContent = shopCount > 1 ? `Ongkos kirim (${shopCount} toko)` : 'Ongkos kirim';
-      snapAmountDisplay.textContent = 'Rp ' + (totalAmount + shipCost).toLocaleString('id-ID');
+      const vRow = document.getElementById('checkout-voucher-row');
+      if (vRow) {
+        vRow.hidden = !discount;
+        document.getElementById('checkout-voucher-total').textContent = '−Rp ' + discount.toLocaleString('id-ID');
+      }
+      snapAmountDisplay.textContent = 'Rp ' + (totalAmount - discount + shipCost - subsidy).toLocaleString('id-ID');
     };
-    if (courierSelect) {
-      courierSelect.onchange = refreshGrandTotal;
-      refreshGrandTotal();
+
+    const vBox = document.getElementById('checkout-vouchers');
+    const renderVouchers = () => {
+      if (!vBox) return;
+      vBox.innerHTML = shopGroups.map((g, i) => {
+        const a = applied[g.shopId];
+        const label = shopGroups.length > 1 ? `Voucher ${esc(g.shopName)}` : 'Voucher toko';
+        return a ? `
+          <div class="cv-row cv-row--applied">
+            <span class="cv-label">${label}</span>
+            <span class="cv-chip"><b>${esc(a.code)}</b> −Rp ${a.discount.toLocaleString('id-ID')}</span>
+            <button type="button" class="cv-remove" data-cv-remove="${esc(g.shopId)}" aria-label="Lepas voucher ${esc(a.code)}">Lepas</button>
+          </div>` : `
+          <form class="cv-row" data-cv-shop="${esc(g.shopId)}" novalidate>
+            <label class="cv-label" for="cv-input-${i}">${label}</label>
+            <div class="cv-field">
+              <input id="cv-input-${i}" class="auth-input" type="text" autocapitalize="characters" autocomplete="off" maxlength="20" placeholder="Masukkan kode">
+              <button type="submit" class="btn-line btn-line--sm">Pakai</button>
+            </div>
+            <p class="cv-msg" role="status" aria-live="polite"></p>
+          </form>`;
+      }).join('');
+    };
+    if (vBox) {
+      vBox.onsubmit = async (e) => {
+        e.preventDefault();
+        const form = e.target.closest('[data-cv-shop]');
+        if (!form) return;
+        const g = shopGroups.find(x => x.shopId === form.dataset.cvShop);
+        const input = form.querySelector('input');
+        const msg = form.querySelector('.cv-msg');
+        const btn = form.querySelector('button');
+        const code = input.value.trim().toUpperCase();
+        if (!code) { input.focus(); return; }
+        btn.disabled = true;
+        msg.textContent = 'Memeriksa…';
+        msg.classList.remove('is-error');
+        try {
+          const res = await fetch(`${BASE_URL}/vouchers/validate`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code, shop_id: g.shopId, subtotal: g.subtotal }),
+          }).then(r => r.json());
+          if (res.status !== 200) throw new Error(res.message || 'Voucher tidak bisa dipakai');
+          applied[g.shopId] = { code: res.data.code, discount: Number(res.data.discount) || 0 };
+          renderVouchers();
+          refreshGrandTotal();
+        } catch (err) {
+          msg.textContent = err.message;
+          msg.classList.add('is-error');
+          btn.disabled = false;
+          input.focus();
+        }
+      };
+      vBox.onclick = (e) => {
+        const rm = e.target.closest('[data-cv-remove]');
+        if (!rm) return;
+        delete applied[rm.dataset.cvRemove];
+        renderVouchers();
+        refreshGrandTotal();
+      };
     }
+    renderVouchers();
+
+    if (courierSelect) courierSelect.onchange = refreshGrandTotal;
+    refreshGrandTotal();
     
     // Define global snapProcess callback for cart checkout
     window.snapProcess = async (method) => {
@@ -419,7 +511,8 @@ export async function executeCheckout() {
             shipping_address: recAddr,
             courier_code: chosenCourier,
             payment_method: method || 'QRIS',
-            items: payloadItems 
+            items: payloadItems,
+            vouchers: Object.fromEntries(Object.entries(applied).map(([shopId, v]) => [shopId, v.code])),
           })
         });
         const data = await res.json();

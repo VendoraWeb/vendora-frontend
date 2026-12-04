@@ -1,16 +1,18 @@
-import { initAuth }                                from "./controller/auth.js?v=20261114";
-import { loadCatalogProducts, initSearch, setCatalogSort, clearSearch, openProductById } from "./controller/product.js?v=20261114";
-import { initCart, updateCartUI }                   from "./controller/transaction.js?v=20261114";
-import { CATEGORIES, CATEGORY_BY_KEY, categoryImage } from "./categories.js?v=20261114";
-import { initChatDock }                           from "./controller/chat.js?v=20261114";
-import { initSellerDashboard, initAdminDashboard }  from "./controller/dashboard.js?v=20261114";
-import { getActiveSession, BASE_URL, logout }                  from "./config/api.js?v=20261114";
-import { esc } from "./ui.js?v=20261114";
-import { initAdminTickets }                       from "./controller/ticket.js?v=20261114";
-import { initAccountPage }                        from "./controller/account.js?v=20261114";
-import { initOrdersPage }                         from "./controller/orders.js?v=20261114";
-import { initAboutPage, initHelpPage }            from "./controller/pages.js?v=20261114";
-import { initNotifications, initMobileMenu }      from "./controller/navkit.js?v=20261114";
+import { initAuth }                                from "./controller/auth.js?v=20261213";
+import { loadCatalogProducts, initSearch, setCatalogSort, clearSearch, openProductById } from "./controller/product.js?v=20261213";
+import { initCart, updateCartUI }                   from "./controller/transaction.js?v=20261213";
+import { CATEGORIES, CATEGORY_BY_KEY, categoryImage } from "./categories.js?v=20261213";
+import { initChatDock }                           from "./controller/chat.js?v=20261213";
+import { initSellerDashboard, initAdminDashboard }  from "./controller/dashboard.js?v=20261213";
+import { getActiveSession, BASE_URL, logout }                  from "./config/api.js?v=20261213";
+import { esc } from "./ui.js?v=20261213";
+import { initAdminTickets }                       from "./controller/ticket.js?v=20261213";
+import { initAccountPage }                        from "./controller/account.js?v=20261213";
+import { initOrdersPage }                         from "./controller/orders.js?v=20261213";
+import { applyShopTheme } from "./controller/theme.js?v=20261213";
+import { initWishlistPage, loadSocialState, isFollowing, toggleFollow, paintFollowButton } from "./controller/wishlist.js?v=20261213";
+import { initAboutPage, initHelpPage }            from "./controller/pages.js?v=20261213";
+import { initNotifications, initMobileMenu }      from "./controller/navkit.js?v=20261213";
 
 // ─── Utilities ───────────────────────────────────────────────────────────────
 const $  = (sel, ctx = document) => ctx.querySelector(sel);
@@ -64,6 +66,19 @@ function initNavbarSession() {
 
     // Untuk akun role admin: sembunyikan menu "Pesanan saya" dan ikon keranjang di dropdown profil & navbar.
     // Tampilkan "Konsol admin" hanya untuk admin.
+    // Menu "Wishlist saya" disisipkan di bawah "Pesanan saya" (semua halaman memakai dropdown yang sama)
+    if (historyBtn && !document.getElementById('nav-wishlist-btn')) {
+      const wl = document.createElement('a');
+      wl.href = 'wishlist.html';
+      wl.className = 'dropdown-item';
+      wl.id = 'nav-wishlist-btn';
+      wl.setAttribute('role', 'menuitem');
+      wl.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z" stroke-linejoin="round"/></svg><span>Wishlist saya</span>';
+      historyBtn.after(wl);
+    }
+    const wishlistBtn = document.getElementById('nav-wishlist-btn');
+    if (wishlistBtn) wishlistBtn.style.display = u.role === 'admin' ? 'none' : '';
+
     if (u.role === 'admin') {
       if (historyBtn) historyBtn.style.display = 'none';
       if (cartToggleBtn) cartToggleBtn.style.display = 'none';
@@ -433,6 +448,7 @@ function initApp() {
                 <p class="shop-head-desc" id="sh-desc"></p>
               </div>
               <div class="shop-head-actions">
+                <button type="button" class="btn-ink follow-btn" id="shop-follow-btn" aria-pressed="false" hidden>Ikuti</button>
                 <button type="button" class="btn-line" id="banner-chat-btn">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
                   Chat penjual
@@ -446,6 +462,7 @@ function initApp() {
             <dl class="shop-head-stats">
               <div><dt>Produk</dt><dd id="sh-products">–</dd></div>
               <div><dt>Terjual</dt><dd id="sh-sold">–</dd></div>
+              <div><dt>Pengikut</dt><dd id="sh-followers">–</dd></div>
               <div><dt>Bergabung</dt><dd id="sh-since">–</dd></div>
               <div><dt>Dikirim dari</dt><dd id="sh-addr">–</dd></div>
             </dl>
@@ -466,6 +483,49 @@ function initApp() {
           document.getElementById('sh-addr').textContent = (shopInfo && shopInfo.ship_from) || '–';
           document.getElementById('sh-desc').textContent = (shopInfo && shopInfo.description) || '';
           if (!shopInfo) document.getElementById('banner-chat-btn').hidden = true;
+          // Kunjungan toko untuk analitik penjual: sekali per sesi browser, tanpa data pengunjung
+          if (shopInfo) {
+            const key = `vdr_visit_${shopInfo.id}`;
+            let seen = false;
+            try { seen = sessionStorage.getItem(key) === '1'; sessionStorage.setItem(key, '1'); } catch (e) { /* penyimpanan diblokir */ }
+            if (!seen) fetch(`${BASE_URL}/shops/${encodeURIComponent(shopInfo.id)}/visit`, { method: 'POST' }).catch(() => {});
+          }
+          // Tampilan ruko dari penjual (warna, logo, banner, tagline, sosial)
+          if (shopInfo && shopInfo.theme) applyShopTheme(banner.querySelector('.shop-head'), shopInfo.theme, { scope: document.body });
+          if (shopInfo && shopInfo.tier === 'terpercaya') {
+            const tierChip = document.createElement('span');
+            tierChip.className = 'tier-chip';
+            tierChip.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11.5 11 13.5 15 9.5"/></svg>Toko Terpercaya';
+            document.getElementById('sh-badges')?.appendChild(tierChip);
+          }
+          const fs = shopInfo && shopInfo.free_shipping;
+          if (fs && fs.enabled && fs.max_subsidy > 0) {
+            const chip = document.createElement('span');
+            chip.className = 'freeship-chip';
+            chip.textContent = `Gratis ongkir s.d. Rp ${Number(fs.max_subsidy).toLocaleString('id-ID')}${fs.min_order > 0 ? ` · min. belanja Rp ${Number(fs.min_order).toLocaleString('id-ID')}` : ''}`;
+            document.getElementById('sh-badges')?.appendChild(chip);
+          }
+
+          // Ikuti toko (tidak untuk toko sendiri)
+          const followBtn = document.getElementById('shop-follow-btn');
+          const followersEl = document.getElementById('sh-followers');
+          const me = getActiveSession();
+          if (shopInfo) {
+            followersEl.textContent = Number(shopInfo.follower_count || 0).toLocaleString('id-ID');
+            const own = me && me.user && me.user.id === shopInfo.owner_id;
+            if (!own) {
+              followBtn.hidden = false;
+              loadSocialState().then(() => paintFollowButton(followBtn, isFollowing(shopInfo.id)));
+              followBtn.addEventListener('click', async () => {
+                followBtn.disabled = true;
+                const res = await toggleFollow(shopInfo.id);
+                followBtn.disabled = false;
+                if (!res) return;
+                paintFollowButton(followBtn, res.following);
+                followersEl.textContent = Number(res.follower_count || 0).toLocaleString('id-ID');
+              });
+            }
+          }
 
           // Etalase: kategori dari produk toko ini
           const counts = {};
@@ -525,6 +585,10 @@ function initApp() {
   // ── Seller Hub ────────────────────────────────────────────────────────────
   else if (isPage('pesanan.html')) {
     initOrdersPage();
+  }
+
+  else if (isPage('wishlist.html')) {
+    initWishlistPage();
   }
 
   else if (isPage('akun.html')) {

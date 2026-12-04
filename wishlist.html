@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wishlist saya — Vendora</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=102">
+  <link rel="icon" type="image/png" href="logo.png?v=102">
+  <link rel="apple-touch-icon" href="logo.png?v=102">
+  <meta name="theme-color" content="#0E0E0D">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261213">
+  <link rel="stylesheet" href="css/theme.css?v=20261213">
+  <link rel="stylesheet" href="css/account.css?v=20261213">
+</head>
+<body class="account-page">
+
+  <header class="acc-top">
+    <a href="index.html" class="acc-logo vlogo" aria-label="Vendora — beranda">
+      <span class="vlogo-word">V<span class="vlogo-en"><img class="vlogo-mark" src="logo.svg?v=103" alt="">EN</span>DORA</span>
+    </a>
+    <div class="acc-top-right">
+      <a href="index.html" class="acc-back" aria-label="Lanjut belanja">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg><span> Lanjut belanja</span>
+      </a>
+      <a href="pesanan.html" class="acc-back" aria-label="Pesanan saya">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg><span> Pesanan saya</span>
+      </a>
+    </div>
+  </header>
+
+  <div id="alert-container"></div>
+
+  <main id="wl-locked" class="acc-locked" hidden>
+    <h1>Masuk untuk melihat wishlist</h1>
+    <p>Simpan produk favorit dan ikuti toko setelah masuk.</p>
+    <a href="login.html" class="btn-ink">Masuk</a>
+  </main>
+
+  <main id="wl-app" class="orders-wrap" hidden>
+    <div class="acc-head">
+      <h1>Wishlist saya</h1>
+      <p>Produk yang kamu simpan dan toko yang kamu ikuti.</p>
+    </div>
+
+    <div class="orders-bar">
+      <div class="orders-tabs" id="wl-tabs" role="tablist" aria-label="Wishlist">
+        <button class="otab active" type="button" role="tab" aria-selected="true" data-tab="products">Produk <span class="tab-count" id="wl-count-products">0</span></button>
+        <button class="otab" type="button" role="tab" aria-selected="false" data-tab="shops">Toko diikuti <span class="tab-count" id="wl-count-shops">0</span></button>
+      </div>
+    </div>
+
+    <div id="wl-list" class="wl-grid">
+      <div class="orders-empty"><p>Memuat wishlist…</p></div>
+    </div>
+  </main>
+
+  <script type="module" src="js/main.js?v=20261213"></script>
+</body>
+</html>
