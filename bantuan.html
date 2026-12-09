@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="format-detection" content="telephone=no, email=no, address=no">
   <title>Pusat Bantuan — Vendora</title>
   <meta name="description" content="Jawaban seputar belanja, pembayaran, pengiriman, pengembalian, akun, dan berjualan di Vendora.">
   <meta property="og:type" content="website">
@@ -19,11 +20,11 @@
   <link rel="icon" type="image/png" href="logo.png?v=102">
   <link rel="apple-touch-icon" href="logo.png?v=102">
   <meta name="theme-color" content="#0E0E0D">
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261214">
-  <link rel="stylesheet" href="css/theme.css?v=20261214">
-  <link rel="stylesheet" href="css/storefront.css?v=20261214">
-  <link rel="stylesheet" href="css/pages.css?v=20261214">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261221">
+  <link rel="stylesheet" href="css/theme.css?v=20261230">
+  <link rel="stylesheet" href="css/storefront.css?v=20261221">
+  <link rel="stylesheet" href="css/pages.css?v=20261221">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -51,6 +52,10 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
         <span class="nav-cart-badge" id="cart-count">0</span>
       </button>
+      <button class="nav-forum-btn" type="button" data-open-community-chat title="Forum Komunitas Real-Time Vendora">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+        <span>Forum</span>
+      </button>
       <button class="nav-icon-btn" title="Notifikasi" type="button" data-notif-btn aria-label="Notifikasi">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
       </button>
@@ -75,6 +80,7 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
               <span>Pesanan saya</span>
             </a>
+            <div class="dropdown-divider" id="nav-dd-group-div"></div>
             <a href="akun.html" class="dropdown-item" id="nav-profile-btn" role="menuitem">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
               <span>Pengaturan akun</span>
@@ -116,6 +122,12 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </div>
         <p class="hp-search-note" id="hp-search-note" aria-live="polite"></p>
+        <div style="margin-top:14px;">
+          <button type="button" class="nav-forum-btn" data-open-community-chat>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+            <span>Tanya langsung di Forum Komunitas (Real-Time)</span>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -270,7 +282,7 @@
             </div>
           </section>
 
-          <p class="hp-empty" id="hp-empty" hidden>Belum ada jawaban yang cocok. Kirim pertanyaanmu lewat formulir di bawah.</p>
+          <p class="hp-empty" id="hp-empty" hidden>Belum ada jawaban yang cocok. Tanyakan langsung di <b>Forum Komunitas Real-Time</b> di bawah.</p>
         </div>
       </div>
     </section>
@@ -280,20 +292,22 @@
         <div class="hp-contact" id="hubungi">
           <div>
             <h2>Masih butuh bantuan?</h2>
-            <p>Kirim pertanyaan ke tim Vendora. Jawaban kami muncul di daftar <b>Pertanyaanmu</b> di halaman ini.</p>
+            <p>Diskusikan pertanyaanmu secara langsung bersama admin dan komunitas di <b>Forum Komunitas Real-Time</b>, atau hubungi penjual lewat chat.</p>
             <div class="hp-contact-alt">
               <a href="pesanan.html">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
-                <span><b>Pesanan saya</b><small>Cek status dan nomor resi</small></span>
+                <span><b>Pesanan saya</b><small>Cek status, resi, atau ajukan komplain Escrow</small></span>
               </a>
               <button type="button" id="hp-open-chat">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.9-.9L3 20.5l1.4-4.6A8.4 8.4 0 0 1 3 11.5a8.5 8.5 0 0 1 9-8.4 8.5 8.5 0 0 1 9 8.4z"/></svg>
-                <span><b>Chat penjual</b><small>Untuk pertanyaan stok, ukuran, atau pengiriman</small></span>
+                <span><b>Chat &amp; Forum Vendora</b><small>DM penjual atau buka grup diskusi real-time</small></span>
               </button>
             </div>
           </div>
-          <div id="hp-contact-body">
-            <!-- Diisi pages.js: formulir (sudah masuk) atau ajakan masuk (tamu) -->
+          <div class="hp-locked" style="flex-direction:column;align-items:flex-start;gap:12px;">
+            <b style="font-size:16px;color:var(--ink);">Forum Komunitas Real-Time</b>
+            <span>Tanyakan kendala belanja, rekomendasi toko, atau aturan Escrow langsung ke admin dan pengguna lain secara instan dalam 1 server.</span>
+            <button type="button" class="btn-ink btn-ink--sm" data-open-community-chat>Buka Forum Komunitas</button>
           </div>
         </div>
       </div>
@@ -338,7 +352,7 @@
     </div>
   </footer>
 
-  <script type="module" src="js/main.js?v=20261214"></script>
-  <script src="js/storefront.js?v=20261214" defer></script>
+  <script type="module" src="js/main.js?v=20261230"></script>
+  <script src="js/storefront.js?v=20261221" defer></script>
 </body>
 </html>

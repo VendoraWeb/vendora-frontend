@@ -1,18 +1,17 @@
-import { initAuth }                                from "./controller/auth.js?v=20261214";
-import { loadCatalogProducts, initSearch, setCatalogSort, clearSearch, openProductById } from "./controller/product.js?v=20261214";
-import { initCart, updateCartUI }                   from "./controller/transaction.js?v=20261214";
-import { CATEGORIES, CATEGORY_BY_KEY, categoryImage } from "./categories.js?v=20261214";
-import { initChatDock }                           from "./controller/chat.js?v=20261214";
-import { initSellerDashboard, initAdminDashboard }  from "./controller/dashboard.js?v=20261214";
-import { getActiveSession, BASE_URL, logout }                  from "./config/api.js?v=20261214";
-import { esc } from "./ui.js?v=20261214";
-import { initAdminTickets }                       from "./controller/ticket.js?v=20261214";
-import { initAccountPage }                        from "./controller/account.js?v=20261214";
-import { initOrdersPage }                         from "./controller/orders.js?v=20261214";
-import { applyShopTheme } from "./controller/theme.js?v=20261214";
-import { initWishlistPage, loadSocialState, isFollowing, toggleFollow, paintFollowButton } from "./controller/wishlist.js?v=20261214";
-import { initAboutPage, initHelpPage }            from "./controller/pages.js?v=20261214";
-import { initNotifications, initMobileMenu }      from "./controller/navkit.js?v=20261214";
+import { initAuth }                                from "./controller/auth.js?v=20261221";
+import { loadCatalogProducts, initSearch, setCatalogSort, clearSearch, openProductById } from "./controller/product.js?v=20261228";
+import { initCart, updateCartUI }                   from "./controller/transaction.js?v=20261221";
+import { CATEGORIES, CATEGORY_BY_KEY, categoryImage } from "./categories.js?v=20261221";
+import { initChatDock }                           from "./controller/chat.js?v=20261230";
+import { initSellerDashboard, initAdminDashboard }  from "./controller/dashboard.js?v=20261228";
+import { getActiveSession, BASE_URL, logout }                  from "./config/api.js?v=20261230";
+import { esc } from "./ui.js?v=20261221";
+import { initAccountPage }                        from "./controller/account.js?v=20261221";
+import { initOrdersPage }                         from "./controller/orders.js?v=20261230";
+import { applyShopTheme } from "./controller/theme.js?v=20261221";
+import { initWishlistPage, loadSocialState, isFollowing, toggleFollow, paintFollowButton } from "./controller/wishlist.js?v=20261221";
+import { initAboutPage, initHelpPage }            from "./controller/pages.js?v=20261221";
+import { initNotifications, initMobileMenu }      from "./controller/navkit.js?v=20261221";
 
 // ─── Utilities ───────────────────────────────────────────────────────────────
 const $  = (sel, ctx = document) => ctx.querySelector(sel);
@@ -79,12 +78,15 @@ function initNavbarSession() {
     const wishlistBtn = document.getElementById('nav-wishlist-btn');
     if (wishlistBtn) wishlistBtn.style.display = u.role === 'admin' ? 'none' : '';
 
+    const groupDiv = $('#nav-dd-group-div'); // pemisah kelompok belanja ↔ akun
     if (u.role === 'admin') {
       if (historyBtn) historyBtn.style.display = 'none';
       if (cartToggleBtn) cartToggleBtn.style.display = 'none';
+      if (groupDiv) groupDiv.style.display = 'none';
     } else {
       if (historyBtn) historyBtn.style.display = '';
       if (cartToggleBtn) cartToggleBtn.style.display = '';
+      if (groupDiv) groupDiv.style.display = '';
     }
 
     if (shopAction) {
@@ -396,8 +398,8 @@ function initApp() {
 
   initNavbarSession();
 
-  // Dock chat (pembeli & penjual) di semua halaman
-  if (!isPage('login.html') && !isPage('admin.html')) initChatDock();
+  // Dock chat real-time (pembeli, penjual & admin) di semua halaman kecuali login
+  if (!isPage('login.html')) initChatDock();
   initMobileMenu();
   initNotifications();
   initOpenShopLinks();
@@ -610,7 +612,6 @@ function initApp() {
   // ── Admin Console ─────────────────────────────────────────────────────────
   else if (isPage('admin.html')) {
     initAdminDashboard();
-    initAdminTickets();
   }
 }
 

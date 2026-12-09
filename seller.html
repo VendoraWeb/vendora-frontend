@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="format-detection" content="telephone=no, email=no, address=no">
   <title>Toko Saya — Vendora</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -10,10 +11,10 @@
   <link rel="icon" type="image/png" href="logo.png?v=102">
   <link rel="apple-touch-icon" href="logo.png?v=102">
   <meta name="theme-color" content="#0E0E0D">
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261214">
-  <link rel="stylesheet" href="css/theme.css?v=20261214">
-  <link rel="stylesheet" href="css/console.css?v=20261125">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261221">
+  <link rel="stylesheet" href="css/theme.css?v=20261230">
+  <link rel="stylesheet" href="css/console.css?v=20261228">
 </head>
 <body class="console-page">
 
@@ -63,11 +64,11 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           Lihat katalog
         </a>
-        <a href="akun.html" id="nav-profile-btn" class="console-foot-link">
+        <a href="akun.html" id="nav-profile-btn" class="console-foot-link" title="Pengaturan akun">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           Pengaturan akun
         </a>
-        <button type="button" id="nav-logout-btn" class="console-foot-link">
+        <button type="button" id="nav-logout-btn" class="console-foot-link" title="Keluar">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           Keluar
         </button>
@@ -120,6 +121,12 @@
               <div class="form-group">
                 <label for="shop-desc">Deskripsi toko</label>
                 <textarea id="shop-desc" class="form-control" rows="3" placeholder="Apa yang kamu jual? Ceritakan singkat ke pembeli." required></textarea>
+              </div>
+              <div class="form-group">
+                <label for="shop-category">Kategori toko</label>
+                <select id="shop-category" class="form-control" required><option value="">Memuat kategori…</option></select>
+                <p class="onboard-trial" id="rent-quota-info" hidden></p>
+                <button type="button" class="btn-sm" id="btn-rent-waitlist" hidden>Masuk daftar tunggu</button>
               </div>
 
               <fieldset class="plan-cards" id="plan-cards">
@@ -647,11 +654,14 @@
               <input type="text" id="prod-promo-label" class="form-control" placeholder="mis. Flash Sale / Gajian">
             </div>
             <div class="form-group span-2">
-              <label for="prod-image">URL foto produk</label>
+              <label for="prod-image">Foto produk</label>
               <div class="img-field">
                 <div>
-                  <input type="text" id="prod-image" inputmode="url" class="form-control" placeholder="https://…" data-preview="prod-image-preview">
-                  <span class="form-hint">Foto 1:1 dengan latar polos terlihat paling rapi di katalog.</span>
+                  <div class="img-upload-bar">
+                    <button type="button" class="btn-line btn-sm" data-upload-target="prod-image">Upload dari perangkat</button>
+                    <input type="text" id="prod-image" inputmode="url" class="form-control" placeholder="Atau tempel URL foto (https://…)" data-preview="prod-image-preview">
+                  </div>
+                  <span class="form-hint">Upload langsung JPG/PNG/WEBP (otomatis dikompres) atau tempel URL. Foto 1:1 paling rapi di katalog.</span>
                 </div>
                 <div class="img-preview" id="prod-image-preview" aria-hidden="true"></div>
               </div>
@@ -660,14 +670,36 @@
               <label for="prod-desc">Deskripsi</label>
               <textarea id="prod-desc" class="form-control" rows="3" placeholder="Bahan, ukuran, kondisi, dan kelengkapan produk." required></textarea>
             </div>
+            <div class="form-group span-2">
+              <label for="prod-guide-image">Foto Panduan Ukuran / Deskripsi <span class="label-opt">(opsional, seperti size chart baju/sepatu)</span></label>
+              <div class="img-field">
+                <div>
+                  <div class="img-upload-bar">
+                    <button type="button" class="btn-line btn-sm" data-upload-target="prod-guide-image">Upload foto panduan</button>
+                    <input type="text" id="prod-guide-image" inputmode="url" class="form-control" placeholder="Opsional: hasil upload atau URL gambar" data-preview="prod-guide-preview">
+                    <button type="button" class="btn-line btn-sm" data-clear-target="prod-guide-image" title="Hapus foto panduan">&times;</button>
+                  </div>
+                  <span class="form-hint">Tampil di bagian Deskripsi &amp; Panduan Ukuran produk (bisa diperbesar pembeli).</span>
+                </div>
+                <div class="img-preview" id="prod-guide-preview" aria-hidden="true"></div>
+              </div>
+            </div>
             <div class="form-group">
               <label for="prod-category">Kategori</label>
               <select id="prod-category" class="form-control" data-category-select required></select>
             </div>
             <div class="form-group span-2">
-              <label for="prod-options">Variasi <span class="label-opt">(opsional)</span></label>
-              <textarea id="prod-options" class="form-control" rows="3" spellcheck="false" placeholder="Ukuran: S, M, L, XL&#10;Warna: Hitam, Putih"></textarea>
-              <span class="form-hint">Satu jenis variasi per baris. Tambahan harga ditulis dalam kurung, mis. <code>Kapasitas: 256 GB, 512 GB (+5500000)</code>.</span>
+              <div class="color-builder-head">
+                <label>Pilihan Warna <span class="label-opt">(opsional · bulatan warna &amp; foto tiap warna)</span></label>
+                <button type="button" class="btn-line btn-sm" id="btn-add-color">+ Tambah warna</button>
+              </div>
+              <div class="color-builder-list" id="prod-colors-list"></div>
+              <span class="form-hint">Tambahkan warna baju/produk beserta bulatan warnanya. Foto per warna opsional — saat pembeli klik warna, foto produk otomatis berganti.</span>
+            </div>
+            <div class="form-group span-2">
+              <label for="prod-options">Variasi lainnya <span class="label-opt">(opsional · mis. Ukuran / Kapasitas)</span></label>
+              <textarea id="prod-options" class="form-control" rows="2" spellcheck="false" placeholder="Ukuran: S, M, L, XL&#10;Kapasitas: 256 GB, 512 GB (+5500000)"></textarea>
+              <span class="form-hint">Satu jenis variasi per baris. Tambahan harga ditulis dalam kurung, mis. <code>XL (+15000)</code>.</span>
             </div>
           </div>
         </div>
@@ -711,9 +743,15 @@
               <input type="text" id="edit-prod-promo-label" class="form-control" placeholder="mis. Flash Sale">
             </div>
             <div class="form-group span-2">
-              <label for="edit-prod-image">URL foto produk</label>
+              <label for="edit-prod-image">Foto produk</label>
               <div class="img-field">
-                <input type="text" id="edit-prod-image" inputmode="url" class="form-control" required data-preview="edit-prod-image-preview">
+                <div>
+                  <div class="img-upload-bar">
+                    <button type="button" class="btn-line btn-sm" data-upload-target="edit-prod-image">Upload dari perangkat</button>
+                    <input type="text" id="edit-prod-image" inputmode="url" class="form-control" required placeholder="Atau tempel URL foto (https://…)" data-preview="edit-prod-image-preview">
+                  </div>
+                  <span class="form-hint">Upload foto baru dari perangkat atau ubah URL di atas.</span>
+                </div>
                 <div class="img-preview" id="edit-prod-image-preview" aria-hidden="true"></div>
               </div>
             </div>
@@ -721,14 +759,36 @@
               <label for="edit-prod-desc">Deskripsi</label>
               <textarea id="edit-prod-desc" class="form-control" rows="3" required></textarea>
             </div>
+            <div class="form-group span-2">
+              <label for="edit-prod-guide-image">Foto Panduan Ukuran / Deskripsi <span class="label-opt">(opsional, seperti size chart baju/sepatu)</span></label>
+              <div class="img-field">
+                <div>
+                  <div class="img-upload-bar">
+                    <button type="button" class="btn-line btn-sm" data-upload-target="edit-prod-guide-image">Upload foto panduan</button>
+                    <input type="text" id="edit-prod-guide-image" inputmode="url" class="form-control" placeholder="Opsional: hasil upload atau URL gambar" data-preview="edit-prod-guide-preview">
+                    <button type="button" class="btn-line btn-sm" data-clear-target="edit-prod-guide-image" title="Hapus foto panduan">&times;</button>
+                  </div>
+                  <span class="form-hint">Tampil di bagian Deskripsi &amp; Panduan Ukuran produk (bisa diperbesar pembeli).</span>
+                </div>
+                <div class="img-preview" id="edit-prod-guide-preview" aria-hidden="true"></div>
+              </div>
+            </div>
             <div class="form-group">
               <label for="edit-prod-category">Kategori</label>
               <select id="edit-prod-category" class="form-control" data-category-select required></select>
             </div>
             <div class="form-group span-2">
-              <label for="edit-prod-options">Variasi <span class="label-opt">(opsional)</span></label>
-              <textarea id="edit-prod-options" class="form-control" rows="3" spellcheck="false" placeholder="Ukuran: S, M, L, XL&#10;Warna: Hitam, Putih"></textarea>
-              <span class="form-hint">Satu jenis variasi per baris. Tambahan harga ditulis dalam kurung, mis. <code>Kapasitas: 256 GB, 512 GB (+5500000)</code>.</span>
+              <div class="color-builder-head">
+                <label>Pilihan Warna <span class="label-opt">(opsional · bulatan warna &amp; foto tiap warna)</span></label>
+                <button type="button" class="btn-line btn-sm" id="btn-edit-add-color">+ Tambah warna</button>
+              </div>
+              <div class="color-builder-list" id="edit-prod-colors-list"></div>
+              <span class="form-hint">Tambahkan warna beserta bulatan warnanya. Foto per warna opsional — otomatis mengganti foto produk saat dipilih pembeli.</span>
+            </div>
+            <div class="form-group span-2">
+              <label for="edit-prod-options">Variasi lainnya <span class="label-opt">(opsional · mis. Ukuran / Kapasitas)</span></label>
+              <textarea id="edit-prod-options" class="form-control" rows="2" spellcheck="false" placeholder="Ukuran: S, M, L, XL&#10;Kapasitas: 256 GB, 512 GB (+5500000)"></textarea>
+              <span class="form-hint">Satu jenis variasi per baris. Tambahan harga ditulis dalam kurung, mis. <code>XL (+15000)</code>.</span>
             </div>
           </div>
         </div>
@@ -765,8 +825,8 @@
 
   <script>
     (function () {
-      // Navigasi menu
-      var items = document.querySelectorAll('.sidebar-item');
+      // Navigasi menu (hanya item tab yang memiliki id; pintasan chat sidebar tidak mengganti section)
+      var items = document.querySelectorAll('.sidebar-item[id]');
       var sections = {
         'menu-dashboard': document.getElementById('view-dashboard'),
         'menu-produk': document.getElementById('view-produk'),
@@ -779,6 +839,7 @@
       var titleEl = document.getElementById('seller-page-title');
       var subEl = document.getElementById('seller-page-sub');
       function showSection(menuId) {
+        if (!menuId || !sections[menuId]) return;
         items.forEach(function (item) {
           var on = item.id === menuId;
           item.classList.toggle('active', on);
@@ -823,6 +884,6 @@
     })();
   </script>
 
-  <script type="module" src="js/main.js?v=20261214"></script>
+  <script type="module" src="js/main.js?v=20261230"></script>
 </body>
 </html>

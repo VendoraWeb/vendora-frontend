@@ -141,7 +141,7 @@
   font-weight: 600;
 }
 
-.console-content { padding: 32px 40px 64px; max-width: 1440px; width: 100%; box-sizing: border-box; }
+.console-content { padding: 32px 40px 64px; max-width: none; width: 100%; box-sizing: border-box; }
 .console-section { animation: consoleIn 400ms var(--sf-ease) both; }
 @keyframes consoleIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
@@ -230,6 +230,31 @@
 }
 .action-needed-desc { font-size: 12px; color: var(--mute); line-height: 1.35; }
 .action-needed-item .btn-sm { flex-shrink: 0; }
+@media (max-width: 640px) {
+  /* HP: daftar ringkas — angka & label di kiri, tombol kecil di kanan */
+  .action-needed-panel { padding: 16px; }
+  .action-needed-panel .card-head { margin-bottom: 4px !important; }
+  .action-needed-grid { gap: 0; }
+  .action-needed-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    border: none;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+  }
+  .action-needed-item:last-child { border-bottom: none; padding-bottom: 2px; }
+  .action-needed-info { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: baseline; }
+  .action-needed-count { grid-row: 1 / span 2; font-size: 24px; min-width: 28px; }
+  .action-needed-label { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .action-needed-desc { font-size: 12.5px; }
+  .action-needed-desc.v-status, .action-needed-desc .v-status { white-space: normal; }
+  .action-needed-item .btn-sm { height: 34px; padding: 0 12px; font-size: 12.5px; background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .action-needed-item .btn-sm:hover { border-color: var(--ink); }
+}
 
 /* ── KPI ──────────────────────────────────────────────────── */
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; } /* 4 kartu (penjual) atau 5 (admin) mengisi penuh */
@@ -471,7 +496,7 @@
 }
 @media (max-width: 992px) {
   .console { flex-direction: column; }
-  /* Baris 1: logo + keluar. Baris 2: tab menu selebar layar. */
+  /* Baris 1: logo + ikon akun/keluar. Baris 2: menu geser selebar layar. */
   .console-sidebar {
     position: sticky;
     top: 0;
@@ -480,12 +505,16 @@
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 16px;
-    padding: 12px 16px 8px;
+    gap: 0 8px;
+    padding: 10px 16px 0;
+    background: rgba(255,255,255,0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-right: none;
     border-bottom: 1px solid var(--line);
   }
-  .console-logo { margin: 0; padding: 0; }
+  .console-logo { margin: 0; padding: 0; height: 44px; }
+  .console-logo small { margin-left: 2px; }
   .console-menu {
     order: 3;
     flex: 1 0 100%;
@@ -493,20 +522,39 @@
     overflow-x: auto;
     scrollbar-width: none;
     gap: 4px;
+    margin: 4px -16px 0;
+    padding: 4px 16px 10px;
+    /* bayangan pudar di kanan: tanda menu masih bisa digeser */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+            mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
   }
   .console-menu::-webkit-scrollbar { display: none; }
-  .console-page .sidebar-item { width: auto; height: 36px; padding: 0 12px; font-size: 13px; flex-shrink: 0; }
+  .console-page .sidebar-item { width: auto; height: 36px; padding: 0 14px; font-size: 13.5px; flex-shrink: 0; border-radius: 999px; }
+  .console-page .sidebar-item:not(.active) { background: var(--stage); color: var(--ink); }
   .console-page .sidebar-item svg { display: none; }
-  .console-sidebar-foot { flex-direction: row; padding: 0; border: none; margin-left: auto; }
+  .console-page .sidebar-item .nav-badge { margin-left: 2px; }
+  /* Akun & keluar jadi tombol ikon bulat (teks tetap terbaca pembaca layar) */
+  .console-sidebar-foot { flex-direction: row; gap: 6px; padding: 0; border: none; margin-left: auto; }
   .console-foot-link:first-child { display: none; }
+  .console-foot-link {
+    width: 40px; height: 40px; padding: 0; gap: 0;
+    justify-content: center;
+    border: 1px solid var(--line); border-radius: 50%;
+    background: #fff; color: var(--ink);
+    font-size: 0;
+  }
+  .console-foot-link svg { width: 18px; height: 18px; }
+  .console-foot-link:hover { border-color: var(--ink); background: #fff; }
   .console-main { margin-left: 0; }
-  .console-header { position: static; padding: 24px 16px 16px; background: transparent; border: none; backdrop-filter: none; }
-  /* HP: cukup lonceng notifikasi di samping judul */
-  .console-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .console-header { position: static; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 16px 16px; background: transparent; border: none; backdrop-filter: none; }
+  .console-title { font-size: 22px; }
+  .console-sub { font-size: 13.5px; }
   .console-header-meta { display: flex; gap: 0; }
   .console-header-meta > :not([data-notif-btn]) { display: none; }
+  .console-icon-btn { width: 40px; height: 40px; }
   .console-content { padding: 0 16px 48px; }
   .console-grid--2-1 { grid-template-columns: 1fr; }
+  .card { border-radius: 12px; }
   .kpi-grid { gap: 12px; }
   .kpi { padding: 16px; }
   .console-page .data-table th, .console-page .data-table td { padding-left: 16px !important; padding-right: 16px !important; }
@@ -802,3 +850,30 @@
 /* Ruang di bawah konten agar baris terakhir (mis. "Ubah status") bisa digulir melewati tombol chat */
 .console-content { padding-bottom: 112px; }
 @media (max-width: 860px) { .console-content { padding-bottom: 104px; } }
+
+/* Upload foto produk, panduan ukuran & pembuat variasi warna visual */
+.img-upload-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.img-upload-bar .form-control { flex: 1; min-width: 160px; }
+.img-upload-bar .btn-sm { white-space: nowrap; height: 38px; padding: 0 12px; }
+.color-builder-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.color-builder-head label { margin: 0; }
+.color-builder-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.color-builder-list:empty::after {
+  content: "Belum ada pilihan warna. Klik \"+ Tambah warna\" bila produk memiliki beberapa warna.";
+  display: block; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px;
+  font-size: 12.5px; color: var(--mute); background: #FAFAF9;
+}
+.color-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #FAFAF9;
+}
+.color-swatch-input {
+  width: 34px; height: 34px; padding: 2px; border: 1px solid var(--line); border-radius: 50%;
+  background: #fff; cursor: pointer; flex: none;
+}
+.color-name-input { flex: 1; min-width: 120px; height: 34px !important; padding: 0 10px !important; }
+.color-thumb {
+  width: 34px; height: 34px; border-radius: 6px; border: 1px solid var(--line);
+  background: #fff center / cover no-repeat; flex: none;
+}
+.color-row .btn-sm { height: 34px; padding: 0 10px; font-size: 12px; white-space: nowrap; }

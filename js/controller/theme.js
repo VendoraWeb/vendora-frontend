@@ -2,7 +2,7 @@
 // Dipakai bersama oleh halaman toko publik (index.html?shop=…) dan pratinjau di
 // dasbor penjual. Nilai dari penjual hanya dipasang lewat DOM API (textContent,
 // setAttribute, style.setProperty) dan divalidasi ulang di sini. Tidak pernah innerHTML.
-import { BASE_URL } from "../config/api.js?v=20261214";
+import { BASE_URL } from "../config/api.js?v=20261221";
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const LAYOUTS = ['classic', 'banner', 'minimal'];

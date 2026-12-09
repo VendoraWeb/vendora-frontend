@@ -118,8 +118,9 @@
   --warning-text: var(--saffron-dark);
 
   /* ── Typography (Figma) ───────────────────────────────────── */
-  --font-heading: "Bricolage Grotesque", system-ui, sans-serif; /* Bold & SemiBold, -3% */
-  --font-body: "Instrument Sans", system-ui, sans-serif;        /* Regular, Medium, SemiBold */
+  /* Satu keluarga huruf untuk judul & isi: Plus Jakarta Sans (bersih, modern, mudah dibaca) */
+  --font-heading: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-label: "DM Mono", ui-monospace, monospace;             /* Medium, kapital, spasi lebar */
   --tracking-heading: -0.03em;
 
@@ -366,7 +367,7 @@ button {
   transform: scale(0.96);
 }
 
-/* Wordmark: Bricolage Grotesque Bold, lowercase, tight tracking (Figma lockup) */
+/* Wordmark (lihat juga theme.css: --font-brand Montserrat) */
 .nav-logo-text {
   font-family: var(--font-heading);
   font-size: 28px;
@@ -1006,7 +1007,7 @@ button {
    MAIN CONTAINER / LAYOUT
    ============================================================ */
 .page-container {
-  max-width: 1360px;
+  max-width: 1920px;
   margin: 0 auto;
   padding: clamp(20px, 3vw, 36px) clamp(16px, 4vw, 40px) 80px;
 }

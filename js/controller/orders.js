@@ -1,8 +1,9 @@
 // ─── Halaman "Pesanan saya" (pesanan.html) ───────────────────────────────────
-import { BASE_URL, getActiveSession } from "../config/api.js?v=20261214";
-import { esc, fmtRp, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261214";
-import { loadCatalogData, isLegacyMockName, cartItemFor } from "./product.js?v=20261214";
-import { addToCart } from "./transaction.js?v=20261214";
+import { BASE_URL, getActiveSession, authHeaders } from "../config/api.js?v=20261230";
+import { esc, fmtRp, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261221";
+import { loadCatalogData, isLegacyMockName, cartItemFor } from "./product.js?v=20261228";
+import { addToCart } from "./transaction.js?v=20261221";
+import { compressImage } from "./chat.js?v=20261230";
 
 const $ = (id) => document.getElementById(id);
 const notify = (msg, type) => { if (window.showAlert) window.showAlert(msg, type); };
@@ -45,6 +46,7 @@ let orders = [];
 let filter = 'all';
 let query = '';
 let catalog = { products: [], shops: {} };
+let catalogReady = false; // katalog (nama toko & foto) menyusul; daftar pesanan tampil lebih dulu
 // Ulasan milik pembeli: kunci "transaksi:produk" → ulasan (satu ulasan per produk per pesanan)
 let myReviews = new Map();
 const reviewKey = (txId, productId) => `${txId}:${productId}`;
@@ -140,7 +142,7 @@ function renderList() {
           <div class="order-shop">
             <div class="order-shop-head">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0z"/><path d="M5 13v8h14v-8"/></svg>
-              <b>${esc(g.shopName || 'Toko tidak tersedia')}</b>
+              <b>${esc(g.shopName || (catalogReady ? 'Toko tidak tersedia' : 'Memuat toko…'))}</b>
               ${g.shopName ? `<a href="index.html?shop=${encodeURIComponent(g.shopName)}" class="order-shop-link">Kunjungi toko</a>` : ''}
             </div>
             <ul class="order-items">
@@ -184,6 +186,7 @@ function renderList() {
           <div class="order-actions">
             ${TRACKABLE.has(o.status) && t.tracking_history ? `<button type="button" class="btn-line btn-line--sm" data-track="${esc(t.id)}">Lacak paket</button>` : ''}
             ${o.status === 'shipped' ? `<button type="button" class="btn-ink btn-ink--sm" data-confirm-received="${esc(t.id)}">Pesanan diterima</button><button type="button" class="btn-line btn-line--sm" data-dispute="${esc(t.id)}">Ajukan komplain</button>` : ''}
+            ${o.status === 'disputed' && (t.shop_id || (t.items && t.items[0] && t.items[0].shop_id)) ? `<button type="button" class="btn-ink btn-ink--sm" data-order-dispute-chat data-shop-id="${esc(t.shop_id || t.items[0].shop_id)}" data-tx-short="${esc(shortId(t.id))}">Chat Sengketa (3 Pihak)</button>` : ''}
             ${o.status === 'pending' ? `<button type="button" class="btn-line btn-line--sm" data-cancel="${esc(t.id)}">Batalkan</button>` : ''}
             ${canBuyAgain && o.status !== 'shipped' ? `<button type="button" class="btn-line btn-line--sm" data-again="${esc(t.id)}">Beli lagi</button>` : ''}
             ${o.groups[0] && o.groups[0].shopName ? `<a class="btn-line btn-line--sm" href="index.html?shop=${encodeURIComponent(o.groups[0].shopName)}">Lihat toko</a>` : ''}
@@ -206,19 +209,28 @@ export async function initOrdersPage() {
   }
   $('orders-app').hidden = false;
 
+  // Pesanan tampil begitu /transactions selesai; katalog (/products + /shops, bisa beberapa
+  // detik) hanya melengkapi nama toko & foto, jadi tidak boleh menahan daftar pesanan.
   async function reloadOrders() {
-    const [txRes, cat, rvRes] = await Promise.all([
+    const catalogP = loadCatalogData().catch(() => null);
+    const [txRes, rvRes] = await Promise.all([
       fetch(`${BASE_URL}/transactions?mine=1`).then(r => r.json()),
-      loadCatalogData(),
       fetch(`${BASE_URL}/reviews/mine`).then(r => r.json()).catch(() => ({ data: [] })),
     ]);
-    catalog = cat;
     myReviews = new Map((rvRes.data || []).map(r => [reviewKey(r.transaction_id, r.product_id), r]));
-    orders = (txRes.data || [])
-      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-      .map(enrich);
-    renderTabs();
-    renderList();
+    const build = () => {
+      orders = (txRes.data || [])
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+        .map(enrich);
+      renderTabs();
+      renderList();
+    };
+    build();
+    catalogP.then(cat => {
+      if (cat) catalog = cat;
+      catalogReady = true;
+      build();
+    });
   }
 
   try {
@@ -337,21 +349,109 @@ export async function initOrdersPage() {
     }
   });
 
-  // Form komplain / retur
+  // Form komplain / retur (mendukung upload foto bukti langsung dari perangkat, maks. 5 foto)
   const disputeModal = $('dispute-modal');
+  let disputeUploadedUrls = [];
+  let disputeUploading = false;
+
+  function renderDisputeEvidence() {
+    const grid = $('dispute-evidence-preview');
+    const statusEl = $('dispute-evidence-status');
+    const pickBtn = $('dispute-evidence-pick');
+    if (statusEl) {
+      statusEl.textContent = disputeUploading
+        ? 'Mengunggah foto bukti…'
+        : `${disputeUploadedUrls.length}/5 foto · JPG, PNG, WEBP`;
+    }
+    if (pickBtn) pickBtn.disabled = disputeUploading || disputeUploadedUrls.length >= 5;
+    if (!grid) return;
+    if (!disputeUploadedUrls.length) {
+      grid.hidden = true;
+      grid.innerHTML = '';
+      return;
+    }
+    grid.hidden = false;
+    grid.innerHTML = disputeUploadedUrls.map((u, idx) => `
+      <div class="dispute-ev-thumb">
+        <img src="${esc(u)}" alt="Bukti ${idx + 1}">
+        <button type="button" class="dispute-ev-rm" data-rm-ev="${idx}" aria-label="Hapus foto ${idx + 1}">&times;</button>
+      </div>`).join('');
+  }
+
+  $('dispute-evidence-pick')?.addEventListener('click', () => {
+    if (disputeUploading || disputeUploadedUrls.length >= 5) return;
+    $('dispute-evidence-file')?.click();
+  });
+
+  $('dispute-evidence-preview')?.addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-rm-ev]');
+    if (!rm) return;
+    const idx = Number(rm.dataset.rmEv);
+    if (!Number.isNaN(idx)) {
+      disputeUploadedUrls.splice(idx, 1);
+      renderDisputeEvidence();
+    }
+  });
+
+  $('dispute-evidence-file')?.addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+    const remaining = Math.max(0, 5 - disputeUploadedUrls.length);
+    const batch = files.slice(0, remaining);
+    if (files.length > remaining) notify('Maksimal 5 foto bukti komplain.', 'error');
+    if (!batch.length) return;
+
+    const submit = $('dispute-submit');
+    disputeUploading = true;
+    if (submit) submit.disabled = true;
+    renderDisputeEvidence();
+    let failed = 0;
+    try {
+      for (const file of batch) {
+        try {
+          const dataUrl = await compressImage(file);
+          const upRes = await fetch(`${BASE_URL}/media/upload`, {
+            method: 'POST',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ image: dataUrl }),
+          }).then(r => r.json());
+          if (upRes.status === 201 && upRes.data && upRes.data.path) {
+            disputeUploadedUrls.push(`${BASE_URL}${upRes.data.path}`);
+          } else {
+            failed++;
+          }
+        } catch {
+          failed++;
+        }
+        renderDisputeEvidence();
+      }
+      if (failed > 0) notify(`${failed} foto gagal diunggah. Pastikan format JPG/PNG/WEBP.`, 'error');
+    } finally {
+      disputeUploading = false;
+      if (submit) submit.disabled = false;
+      renderDisputeEvidence();
+    }
+  });
+
   const closeDispute = () => disputeModal?.classList.remove('active');
   $('dispute-close')?.addEventListener('click', closeDispute);
   $('dispute-cancel')?.addEventListener('click', closeDispute);
   disputeModal?.addEventListener('click', (e) => { if (e.target === disputeModal) closeDispute(); });
   $('dispute-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (disputeUploading) {
+      notify('Tunggu proses unggah foto selesai dulu.', 'error');
+      return;
+    }
     const submit = $('dispute-submit');
-    const evidence = ($('dispute-evidence').value || '').split('\n').map(s => s.trim()).filter(Boolean);
+    const pasted = ($('dispute-evidence')?.value || '').split('\n').map(s => s.trim()).filter(Boolean);
+    const evidence = [...new Set([...disputeUploadedUrls, ...pasted])].slice(0, 5);
     submit.disabled = true;
     try {
       const res = await fetch(`${BASE_URL}/disputes`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           transaction_id: $('dispute-tx-id').value,
           reason: $('dispute-reason').value,
@@ -360,6 +460,8 @@ export async function initOrdersPage() {
         }),
       }).then(r => r.json());
       if (res.status === 201) {
+        disputeUploadedUrls = [];
+        renderDisputeEvidence();
         closeDispute();
         await reloadOrders();
         notify('Komplain terkirim. Dana kamu ditahan aman sampai admin memutuskan.', 'success');
@@ -455,11 +557,22 @@ export async function initOrdersPage() {
       return;
     }
 
+    const disputeChatBtn = e.target.closest('[data-order-dispute-chat]');
+    if (disputeChatBtn && window.openDisputeChat) {
+      window.openDisputeChat({
+        shopId: disputeChatBtn.dataset.shopId,
+        buyerId: session.user.id,
+        title: `Mediasi Sengketa #${disputeChatBtn.dataset.txShort || ''}`,
+      });
+      return;
+    }
+
     const disputeBtn = e.target.closest('[data-dispute]');
     if (disputeBtn) {
-      $('dispute-tx-id').value = disputeBtn.dataset.dispute;
       $('dispute-form').reset();
       $('dispute-tx-id').value = disputeBtn.dataset.dispute;
+      disputeUploadedUrls = [];
+      renderDisputeEvidence();
       $('dispute-modal').classList.add('active');
       return;
     }

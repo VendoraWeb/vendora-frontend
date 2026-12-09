@@ -1,6 +1,6 @@
 // ─── Halaman Pengaturan Akun (akun.html) ─────────────────────────────────────
-import { BASE_URL, getActiveSession, setActiveSession, logout } from "../config/api.js?v=20261214";
-import { fmtDate } from "../ui.js?v=20261214";
+import { BASE_URL, getActiveSession, setActiveSession, logout } from "../config/api.js?v=20261221";
+import { fmtDate } from "../ui.js?v=20261221";
 
 const $ = (id) => document.getElementById(id);
 const ROLE_LABEL = { buyer: 'Pembeli', seller: 'Penjual', admin: 'Admin' };
@@ -102,7 +102,61 @@ export async function initAccountPage() {
     $('acc-summary-role').textContent = ROLE_LABEL[user.role] || user.role;
     $('acc-summary-since').textContent = user.created_at ? `Bergabung ${fmtDate(user.created_at)}` : '';
     $('acc-avatar-remove').hidden = !user.avatar;
+    renderCompleteness();
   };
+
+  // Kelengkapan profil: hanya dihitung dari data yang sudah tersimpan di server
+  function renderCompleteness() {
+    const box = $('acc-complete');
+    if (!box) return;
+    const items = [
+      { label: 'Nama & email', done: !!(user.name && user.email), href: '#profil', focus: 'acc-name' },
+      { label: 'Foto profil', done: !!user.avatar, href: '#profil', focus: 'acc-avatar-input' },
+      { label: 'Nomor WhatsApp', done: !!user.phone, href: '#profil', focus: 'acc-phone' },
+    ];
+    if (user.role !== 'admin') items.push({ label: user.role === 'seller' ? 'Alamat toko' : 'Alamat pengiriman', done: !!user.address, href: '#alamat', focus: 'acc-address' });
+    const done = items.filter(i => i.done).length;
+    $('acc-complete-count').textContent = done === items.length ? 'Lengkap' : `${done} dari ${items.length}`;
+    $('acc-complete-fill').style.width = `${Math.round((done / items.length) * 100)}%`;
+    box.classList.toggle('is-done', done === items.length);
+    const list = $('acc-complete-list');
+    list.replaceChildren(...items.map(it => {
+      const li = document.createElement('li');
+      li.className = it.done ? 'done' : '';
+      if (it.done) {
+        li.textContent = it.label;
+      } else {
+        const a = document.createElement('a');
+        a.href = it.href;
+        a.textContent = it.label;
+        a.addEventListener('click', () => setTimeout(() => {
+          const el = $(it.focus);
+          if (!el) return;
+          if (el.type === 'file') el.click(); else el.focus();
+        }, 60));
+        li.appendChild(a);
+      }
+      return li;
+    }));
+    box.hidden = false;
+  }
+
+  // Pintasan sesuai peran
+  const SHORTCUTS = {
+    buyer: [['pesanan.html', 'Pesanan saya'], ['wishlist.html', 'Wishlist saya'], ['index.html', 'Lanjut belanja']],
+    seller: [['seller.html', 'Dashboard toko'], ['pesanan.html', 'Pesanan belanja saya'], ['index.html', 'Lihat katalog']],
+    admin: [['admin.html', 'Konsol admin'], ['index.html', 'Lihat katalog']],
+  };
+  const sc = SHORTCUTS[user.role] || SHORTCUTS.buyer;
+  if ($('acc-shortcuts')) {
+    $('acc-shortcuts-list').replaceChildren(...sc.map(([href, label]) => {
+      const a = document.createElement('a');
+      a.href = href;
+      a.textContent = label;
+      return a;
+    }));
+    $('acc-shortcuts').hidden = false;
+  }
 
   // Isi form
   $('acc-name').value = user.name || '';
@@ -252,6 +306,9 @@ export async function initAccountPage() {
     panels.forEach(p => { p.hidden = p.id !== `panel-${id}`; });
   };
   window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+  // Tombol kamera di avatar besar: buka bagian Profil (tempat tombol Simpan foto)
+  const avatarEdit = $('acc-avatar-edit');
+  if (avatarEdit) avatarEdit.addEventListener('click', () => { if (location.hash !== '#profil') location.hash = 'profil'; });
   show(location.hash.slice(1) || 'profil');
 
   $('account-app').hidden = false;

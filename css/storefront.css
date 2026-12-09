@@ -12,7 +12,7 @@
   --sf-nav-h: 72px;                            /* diukur ulang oleh JS */
 
   --sf-gutter: clamp(16px, 4vw, 48px);
-  --sf-max: 1360px;
+  --sf-max: 1920px; /* praktis selebar layar; batas hanya untuk monitor ultra-lebar */
   --sf-slide-ms: 6000ms;
 }
 
@@ -1161,11 +1161,11 @@ footer.sf-footer .sf-footer-grid a:not(.nav-logo):not(.vlogo):hover { color: #ff
 
 .nav-profile-dropdown .dropdown-menu {
   top: calc(100% + 8px);
-  min-width: 260px;
-  padding: 6px;
+  min-width: 300px;
+  padding: 8px;
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 16px 40px rgba(0,0,0,0.12);
   backdrop-filter: none;
   transform: translateY(-4px);
@@ -1174,24 +1174,36 @@ footer.sf-footer .sf-footer-grid a:not(.nav-logo):not(.vlogo):hover { color: #ff
 /* jembatan supaya hover tidak putus di celah 8px */
 .nav-profile-dropdown .dropdown-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
 .nav-profile-dropdown.open .dropdown-menu { opacity: 1; visibility: visible; transform: none; }
-.dropdown-head { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
-.dropdown-head div { min-width: 0; display: flex; flex-direction: column; }
-.dropdown-head b { font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dropdown-head small { font-size: 12px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nav-profile-dropdown .dropdown-item { gap: 12px; padding: 9px 10px; font-size: 14px; color: var(--ink); border-radius: 6px; }
-.nav-profile-dropdown .dropdown-item svg { color: var(--mute); }
+.dropdown-head {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px 14px; margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.dropdown-head div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dropdown-head b { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dropdown-head small { font-size: 12.5px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
+.dropdown-head .nav-avatar--lg { width: 44px; height: 44px; font-size: 16px; background-color: var(--ink); color: #fff; }
+.dropdown-head .nav-avatar--lg.has-photo { background-color: var(--stage); }
+.nav-profile-dropdown .dropdown-item { gap: 12px; min-height: 40px; padding: 0 12px; font-size: 14px; font-weight: 400; color: var(--ink); border-radius: 6px; }
+.nav-profile-dropdown .dropdown-item svg { color: var(--mute); flex-shrink: 0; }
 .nav-profile-dropdown .dropdown-item:hover { background: var(--stage); color: var(--ink); }
 .nav-profile-dropdown .dropdown-item.danger { color: var(--status-bad); }
 .nav-profile-dropdown .dropdown-item.danger svg { color: var(--status-bad); }
 .nav-profile-dropdown .dropdown-item.danger:hover { background: rgba(194, 65, 45, 0.06); }
-.nav-profile-dropdown .dropdown-divider { background: var(--line); margin: 4px 0; }
+.nav-profile-dropdown .dropdown-divider { height: 1px; background: var(--line); margin: 6px 0; }
+@media (max-width: 640px) {
+  /* HP: menu akun selebar layar (dikurangi tepi), item lebih mudah disentuh */
+  .nav-profile-dropdown .dropdown-menu { position: fixed; top: 72px; left: 12px; right: 12px; min-width: 0; padding: 8px; border-radius: 14px; }
+  .nav-profile-dropdown .dropdown-item { min-height: 46px; font-size: 15px; }
+}
 
 /* Navbar transparan di atas hero */
 #main-navbar.is-overlay .nav-user { color: #fff; }
 #main-navbar.is-overlay .nav-user:hover,
 #main-navbar.is-overlay .nav-profile-dropdown.open .nav-user { background: rgba(255,255,255,0.14); }
 #main-navbar.is-overlay .nav-user-chevron { color: rgba(255,255,255,0.8); }
-#main-navbar.is-overlay .nav-avatar:not(.has-photo) { background-color: #fff; color: var(--ink); }
+/* Hanya avatar di tombol navbar yang putih di atas hero; avatar di dalam menu tetap hitam */
+#main-navbar.is-overlay .nav-user .nav-avatar:not(.has-photo) { background-color: #fff; color: var(--ink); }
 
 /* ── Kartu produk: tombol muncul dari bawah foto ──────────── */
 .pc-quick {
@@ -1550,6 +1562,7 @@ footer.sf-footer .sf-footer-grid a:not(.nav-logo):not(.vlogo):hover { color: #ff
 .pd-mini-price { padding: 0 8px; font-size: 13px; font-weight: 600; color: var(--ink); }
 
 /* ── Responsive ────────────────────────────────────────────── */
+@media (min-width: 1600px) { #product-list.products-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 1280px) { #product-list.products-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 992px) {
   #product-list.products-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }

@@ -1,5 +1,5 @@
-import { BASE_URL, getActiveSession, authHeaders } from "../config/api.js?v=20261214";
-import { esc, fmtDateTime } from "../ui.js?v=20261214";
+import { BASE_URL, getActiveSession, authHeaders } from "../config/api.js?v=20261221";
+import { esc, fmtDateTime } from "../ui.js?v=20261221";
 
 const notify = (msg, type) => { if (window.showAlert) window.showAlert(msg, type); };
 

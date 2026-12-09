@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="format-detection" content="telephone=no, email=no, address=no">
   <title>Pengaturan akun — Vendora</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -10,10 +11,10 @@
   <link rel="icon" type="image/png" href="logo.png?v=102">
   <link rel="apple-touch-icon" href="logo.png?v=102">
   <meta name="theme-color" content="#0E0E0D">
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261214">
-  <link rel="stylesheet" href="css/theme.css?v=20261214">
-  <link rel="stylesheet" href="css/account.css?v=20261125">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261221">
+  <link rel="stylesheet" href="css/theme.css?v=20261230">
+  <link rel="stylesheet" href="css/account.css?v=20261221">
 </head>
 <body class="account-page">
 
@@ -40,22 +41,33 @@
   </main>
 
   <main id="account-app" class="acc-wrap" hidden>
-    <div class="acc-head">
-      <h1>Pengaturan akun</h1>
-      <p id="acc-head-desc">Atur profil, alamat, keamanan, dan notifikasi akun Vendora kamu.</p>
-    </div>
-
     <div class="acc-layout">
-      <!-- Kiri: ringkasan + navigasi -->
+      <!-- Kiri: profil, kelengkapan, menu bagian, pintasan -->
       <aside class="acc-side">
         <div class="acc-summary">
-          <span class="acc-avatar" id="acc-summary-avatar" aria-hidden="true"></span>
+          <div class="acc-avatar-wrap">
+            <span class="acc-avatar" id="acc-summary-avatar" aria-hidden="true"></span>
+            <label for="acc-avatar-input" class="acc-avatar-edit" id="acc-avatar-edit" title="Ganti foto profil">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span class="visually-hidden">Ganti foto profil</span>
+            </label>
+          </div>
           <div class="acc-summary-text">
             <b id="acc-summary-name">–</b>
             <small id="acc-summary-email"></small>
             <span class="acc-meta"><span class="acc-role" id="acc-summary-role"></span><span id="acc-summary-since"></span></span>
           </div>
         </div>
+
+        <div class="acc-complete" id="acc-complete" hidden>
+          <div class="acc-complete-top">
+            <span>Kelengkapan profil</span>
+            <b id="acc-complete-count"></b>
+          </div>
+          <div class="acc-complete-bar" aria-hidden="true"><i id="acc-complete-fill"></i></div>
+          <ul class="acc-complete-list" id="acc-complete-list"></ul>
+        </div>
+
         <nav class="acc-nav" aria-label="Bagian pengaturan">
           <a href="#profil" id="acc-nav-profil">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0112 0v1"/></svg>
@@ -74,9 +86,18 @@
             Notifikasi
           </a>
         </nav>
+        <div class="acc-shortcuts" id="acc-shortcuts" hidden>
+          <span class="acc-shortcuts-title">Pintasan</span>
+          <div id="acc-shortcuts-list"></div>
+        </div>
       </aside>
 
-      <!-- Kanan: panel -->
+      <!-- Kanan: judul + panel -->
+      <div class="acc-main">
+        <div class="acc-head">
+          <h1>Pengaturan akun</h1>
+          <p id="acc-head-desc">Atur profil, alamat, keamanan, dan notifikasi akun Vendora kamu.</p>
+        </div>
       <div class="acc-panels">
 
         <!-- PROFIL -->
@@ -200,10 +221,11 @@
             </div>
           </div>
         </section>
+        </div>
       </div>
     </div>
   </main>
 
-  <script type="module" src="js/main.js?v=20261214"></script>
+  <script type="module" src="js/main.js?v=20261230"></script>
 </body>
 </html>

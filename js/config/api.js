@@ -6,6 +6,10 @@
 //   localStorage.removeItem('vendora_api_base')   // kembali otomatis
 const PROD_API = 'https://vendora-backend-zeta.vercel.app/api';
 const LOCAL_API = 'http://127.0.0.1:8081/api';
+const LOCAL_CHAT_WS = 'ws://127.0.0.1:8082/ws';
+// Isi URL WebSocket produksi (mis. wss://vendora-chatserver.onrender.com/ws) setelah deploy
+// atau atur cepat lewat konsol: localStorage.setItem('vendora_chat_ws', 'wss://.../ws')
+const PROD_CHAT_WS = '';
 const SESSION_KEY = 'vendora_session';
 
 function resolveApiBase() {
@@ -17,7 +21,17 @@ function resolveApiBase() {
   return (host === 'localhost' || host === '127.0.0.1') ? LOCAL_API : PROD_API;
 }
 
+function resolveChatWsUrl() {
+  try {
+    const override = localStorage.getItem('vendora_chat_ws');
+    if (override !== null) return override.trim();
+  } catch (e) { /* storage diblokir */ }
+  const host = window.location.hostname;
+  return (host === 'localhost' || host === '127.0.0.1') ? LOCAL_CHAT_WS : PROD_CHAT_WS;
+}
+
 export const BASE_URL = resolveApiBase();
+export const CHAT_WS_URL = resolveChatWsUrl();
 
 // Sesi disimpan di localStorage supaya tetap masuk saat membuka tab baru atau
 // menutup browser (token berlaku 30 hari di server). Bila localStorage diblokir,
@@ -74,40 +88,44 @@ export function updateSessionUser(patch) {
 // ─── Token otomatis di setiap panggilan API ─────────────────────────────────
 // Semua modul memakai fetch(`${BASE_URL}/...`). Di sini header Authorization
 // ditambahkan sekali untuk semuanya, dan sesi kedaluwarsa (401) ditangani di satu tempat.
-const nativeFetch = window.fetch.bind(window);
-let expiredNotified = false;
 const PRIVATE_PAGES = ['seller.html', 'admin.html', 'akun.html', 'pesanan.html'];
 
-window.fetch = function (input, init = {}) {
-  const url = typeof input === 'string' ? input : (input && input.url) || '';
-  if (!url.startsWith(BASE_URL)) return nativeFetch(input, init);
+if (!window.__vendoraFetchWrapped) {
+  window.__vendoraFetchWrapped = true;
+  const nativeFetch = window.fetch.bind(window);
+  let expiredNotified = false;
 
-  const session = getActiveSession();
-  const headers = new Headers(init.headers || (typeof input !== 'string' ? input.headers : undefined));
-  if (session && session.token && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${session.token}`);
-  }
-  return nativeFetch(input, { ...init, headers }).then((res) => {
-    const isAuthCall = /\/(login|register|auth\/)/.test(url);
-    if (res.status === 401 && session && !isAuthCall && !expiredNotified) {
-      expiredNotified = true;
-      clearActiveSession();
-      const rawPage = location.pathname.split('/').pop() || 'index.html';
-      const page = rawPage.includes('.') ? rawPage : `${rawPage}.html`;
-      if (PRIVATE_PAGES.includes(page)) {
-        // Halaman khusus akun: minta masuk lagi lalu kembali ke halaman ini
-        if (window.showAlert) window.showAlert('Sesi berakhir. Silakan masuk lagi.', 'error');
-        const next = encodeURIComponent(page + location.search + location.hash);
-        setTimeout(() => { window.location.href = `login.html?next=${next}`; }, 1400);
-      } else {
-        // Halaman publik (belanja, bantuan, …): cukup lanjut sebagai tamu
-        if (window.showAlert) window.showAlert('Sesi berakhir. Kamu bisa masuk lagi kapan saja.', 'error');
-        setTimeout(() => window.location.reload(), 1400);
-      }
+  window.fetch = function (input, init = {}) {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (!url.startsWith(BASE_URL)) return nativeFetch(input, init);
+
+    const session = getActiveSession();
+    const headers = new Headers(init.headers || (typeof input !== 'string' ? input.headers : undefined));
+    if (session && session.token && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${session.token}`);
     }
-    return res;
-  });
-};
+    return nativeFetch(input, { ...init, headers }).then((res) => {
+      const isAuthCall = /\/(login|register|auth\/)/.test(url);
+      if (res.status === 401 && session && !isAuthCall && !expiredNotified) {
+        expiredNotified = true;
+        clearActiveSession();
+        const rawPage = location.pathname.split('/').pop() || 'index.html';
+        const page = rawPage.includes('.') ? rawPage : `${rawPage}.html`;
+        if (PRIVATE_PAGES.includes(page)) {
+          // Halaman khusus akun: minta masuk lagi lalu kembali ke halaman ini
+          if (window.showAlert) window.showAlert('Sesi berakhir. Silakan masuk lagi.', 'error');
+          const next = encodeURIComponent(page + location.search + location.hash);
+          setTimeout(() => { window.location.href = `login.html?next=${next}`; }, 1400);
+        } else {
+          // Halaman publik (belanja, bantuan, …): cukup lanjut sebagai tamu
+          if (window.showAlert) window.showAlert('Sesi berakhir. Kamu bisa masuk lagi kapan saja.', 'error');
+          setTimeout(() => window.location.reload(), 1400);
+        }
+      }
+      return res;
+    });
+  };
+}
 
 /** Keluar: hapus sesi di server lalu di browser. */
 export async function logout() {

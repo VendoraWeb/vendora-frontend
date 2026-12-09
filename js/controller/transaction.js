@@ -1,6 +1,6 @@
-import { BASE_URL, getActiveSession } from "../config/api.js?v=20261214";
-import { esc } from "../ui.js?v=20261214";
-import { loadCatalogProducts, freeShipOf } from "./product.js?v=20261214";
+import { BASE_URL, getActiveSession } from "../config/api.js?v=20261221";
+import { esc } from "../ui.js?v=20261221";
+import { loadCatalogProducts, freeShipOf } from "./product.js?v=20261221";
 
 // ─── Alert helper ──────────────────────────────────────────────────────────
 function showAlert(message, type) {

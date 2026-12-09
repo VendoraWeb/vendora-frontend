@@ -1,8 +1,8 @@
-import { BASE_URL, getActiveSession } from "../config/api.js?v=20261214";
-import { esc } from "../ui.js?v=20261214";
-import { addToCart, updateCartUI, buyNow } from "./transaction.js?v=20261214";
-import { CATEGORIES, CATEGORY_BY_KEY, categoryOf, categoryLabel, matchesSub, SEARCH_SYNONYMS } from "../categories.js?v=20261214";
-import { loadSocialState, heartButtonHTML, toggleWishlist } from "./wishlist.js?v=20261214";
+import { BASE_URL, getActiveSession } from "../config/api.js?v=20261221";
+import { esc } from "../ui.js?v=20261221";
+import { addToCart, updateCartUI, buyNow } from "./transaction.js?v=20261221";
+import { CATEGORIES, CATEGORY_BY_KEY, categoryOf, categoryLabel, matchesSub, SEARCH_SYNONYMS } from "../categories.js?v=20261221";
+import { loadSocialState, heartButtonHTML, toggleWishlist } from "./wishlist.js?v=20261221";
 
 // ─── Alert helper ──────────────────────────────────────────────────────────
 function showAlert(message, type) {
@@ -460,13 +460,24 @@ function openChat(shop, name) {
 
 // ─── Modal detail produk ────────────────────────────────────────────────────
 function sizeGuideTable(g) {
+  if (!g) return '';
+  const hasImg = Boolean(g.image);
+  const hasTable = Array.isArray(g.columns) && g.columns.length > 0 && Array.isArray(g.rows) && g.rows.length > 0;
   return `
-    <div class="pd-guide-table-wrap">
-      <table class="pd-guide-table">
-        <thead><tr>${g.columns.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
-        <tbody>${g.rows.map(r => `<tr>${r.map((c, i) => i === 0 ? `<th scope="row">${esc(c)}</th>` : `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
-      </table>
-    </div>
+    ${hasImg ? `
+      <div class="pd-guide-img-wrap">
+        <a href="${esc(g.image)}" target="_blank" rel="noopener noreferrer" title="Klik untuk memperbesar panduan ukuran">
+          <img class="pd-guide-img" src="${esc(g.image)}" alt="Panduan ukuran produk" loading="lazy">
+        </a>
+        <small class="pd-guide-img-cap">Klik gambar untuk memperbesar panduan ukuran.</small>
+      </div>` : ''}
+    ${hasTable ? `
+      <div class="pd-guide-table-wrap">
+        <table class="pd-guide-table">
+          <thead><tr>${g.columns.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
+          <tbody>${g.rows.map(r => `<tr>${r.map((c, i) => i === 0 ? `<th scope="row">${esc(c)}</th>` : `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>
+      </div>` : ''}
     ${g.note ? `<p class="pd-guide-note">${esc(g.note)}</p>` : ''}`;
 }
 

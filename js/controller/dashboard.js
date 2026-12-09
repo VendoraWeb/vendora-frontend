@@ -1,12 +1,13 @@
-import { BASE_URL, getActiveSession, clearActiveSession, authHeaders } from "../config/api.js?v=20261214";
-import { esc, fmtRp, fmtRpShort, fmtDate, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261214";
-import { CATEGORIES, categoryOf } from "../categories.js?v=20261214";
-import { loadMyShop, renderLeaseCard, initRentOnboarding, initAdminPlans } from "./ruko.js?v=20261214";
-import { isLegacyMockName } from "./product.js?v=20261214";
-import { initSellerVouchers, initSellerFreeShipping } from "./voucher.js?v=20261214";
-import { initSellerTheme } from "./theme.js?v=20261214";
-import { initSellerAnalytics } from "./analytics.js?v=20261214";
-import { initSellerOnboarding, requestOnboardingRefresh, savedPayout, openPayoutModal } from "./onboarding.js?v=20261214";
+import { BASE_URL, getActiveSession, clearActiveSession, authHeaders } from "../config/api.js?v=20261223";
+import { esc, fmtRp, fmtRpShort, fmtDate, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261221";
+import { CATEGORIES, categoryOf } from "../categories.js?v=20261221";
+import { loadMyShop, renderLeaseCard, initRentOnboarding, initAdminPlans, initAdminCategoryQuotas } from "./ruko.js?v=20261222";
+import { isLegacyMockName } from "./product.js?v=20261228";
+import { compressImage } from "./chat.js?v=20261227";
+import { initSellerVouchers, initSellerFreeShipping } from "./voucher.js?v=20261221";
+import { initSellerTheme } from "./theme.js?v=20261221";
+import { initSellerAnalytics } from "./analytics.js?v=20261221";
+import { initSellerOnboarding, requestOnboardingRefresh, savedPayout, openPayoutModal } from "./onboarding.js?v=20261221";
 
 let activeShopIdCache = '';
 function setActiveShopId(id) {
@@ -57,6 +58,144 @@ function parseOptions(text, existing = []) {
 
 function optionsToText(options = []) {
   return options.map(g => `${g.name}: ${g.values.map(v => v.price_delta ? `${v.label} (${v.price_delta > 0 ? '+' : '-'}${Math.abs(v.price_delta)})` : v.label).join(', ')}`).join('\n');
+}
+
+// ─── Upload foto perangkat + pembuat variasi warna visual ───────────────────
+async function uploadProductMediaFile(file) {
+  const dataUrl = await compressImage(file);
+  const res = await fetch(`${BASE_URL}/media/upload`, {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ image: dataUrl }),
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok || !out.data || !out.data.path) {
+    throw new Error(out.message || 'Gagal mengunggah foto.');
+  }
+  return `${BASE_URL}${out.data.path}`;
+}
+
+function getSharedFilePicker() {
+  let picker = document.getElementById('vendora-media-file-picker');
+  if (!picker) {
+    picker = document.createElement('input');
+    picker.type = 'file';
+    picker.id = 'vendora-media-file-picker';
+    picker.accept = 'image/jpeg,image/png,image/webp,image/gif';
+    picker.hidden = true;
+    document.body.appendChild(picker);
+  }
+  return picker;
+}
+
+function pickAndUploadImage(btn, onUploaded) {
+  const picker = getSharedFilePicker();
+  picker.value = '';
+  picker.onchange = async () => {
+    const file = picker.files && picker.files[0];
+    if (!file) return;
+    const prevLabel = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Mengunggah…';
+    try {
+      const url = await uploadProductMediaFile(file);
+      onUploaded(url);
+      showAlert('Foto berhasil diunggah.', 'success');
+    } catch (err) {
+      showAlert(err.message || 'Gagal mengunggah foto.', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prevLabel;
+    }
+  };
+  picker.click();
+}
+
+function addColorBuilderRow(container, { label = '', swatch = '#111111', image = '' } = {}) {
+  if (!container) return;
+  const row = document.createElement('div');
+  row.className = 'color-row';
+  row.innerHTML = `
+    <input type="color" class="color-swatch-input" value="${esc(/^#[0-9a-f]{6}$/i.test(swatch) ? swatch : '#111111')}" title="Pilih bulatan warna" aria-label="Pilih bulatan warna">
+    <input type="text" class="form-control color-name-input" placeholder="Nama warna (mis. Hitam, Navy)" value="${esc(label)}" maxlength="40">
+    <div class="color-thumb" title="Foto warna"${image ? ` style="background-image:url('${esc(image.replace(/'/g, '%27'))}')"` : ''}></div>
+    <input type="hidden" class="color-img-val" value="${esc(image)}">
+    <button type="button" class="btn-line btn-sm color-upload-btn">${image ? 'Ganti foto' : 'Upload foto'}</button>
+    <button type="button" class="btn-line btn-sm color-remove-btn" title="Hapus warna">&times;</button>`;
+  row.querySelector('.color-upload-btn').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    pickAndUploadImage(btn, (url) => {
+      row.querySelector('.color-img-val').value = url;
+      row.querySelector('.color-thumb').style.backgroundImage = `url("${url.replace(/"/g, '%22')}")`;
+      btn.textContent = 'Ganti foto';
+    });
+  });
+  row.querySelector('.color-remove-btn').addEventListener('click', () => row.remove());
+  container.appendChild(row);
+}
+
+function readColorBuilderRows(containerId) {
+  const el = $id(containerId);
+  if (!el) return [];
+  return [...el.querySelectorAll('.color-row')].map((row) => {
+    const label = (row.querySelector('.color-name-input')?.value || '').trim();
+    const swatch = (row.querySelector('.color-swatch-input')?.value || '').trim();
+    const image = (row.querySelector('.color-img-val')?.value || '').trim();
+    if (!label) return null;
+    const val = { label };
+    if (/^#[0-9a-f]{6}$/i.test(swatch)) val.swatch = swatch;
+    if (image) val.image = image;
+    return val;
+  }).filter(Boolean);
+}
+
+function mergeColorAndOtherOptions(colorValues, rawTextarea, existingOptions = []) {
+  const others = parseOptions(rawTextarea, existingOptions).filter((g) => g.name.toLowerCase() !== 'warna');
+  if (colorValues.length) {
+    return [{ name: 'Warna', values: colorValues }, ...others];
+  }
+  return parseOptions(rawTextarea, existingOptions);
+}
+
+function collectProductImages(mainImg, colorValues, existingRest = []) {
+  const list = [];
+  const pushUnique = (u) => {
+    const s = String(u || '').trim();
+    if (s && !list.includes(s)) list.push(s);
+  };
+  pushUnique(mainImg || FALLBACK_IMG);
+  colorValues.forEach((v) => { if (v.image) pushUnique(v.image); });
+  existingRest.forEach(pushUnique);
+  return list;
+}
+
+function bindProductMediaAndColorBuilders() {
+  if (document.body.dataset.prodMediaBound) return;
+  document.body.dataset.prodMediaBound = '1';
+
+  document.addEventListener('click', (e) => {
+    const upBtn = e.target.closest('[data-upload-target]');
+    if (upBtn) {
+      const input = $id(upBtn.dataset.uploadTarget);
+      if (!input) return;
+      pickAndUploadImage(upBtn, (url) => {
+        input.value = url;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      return;
+    }
+    const clrBtn = e.target.closest('[data-clear-target]');
+    if (clrBtn) {
+      const input = $id(clrBtn.dataset.clearTarget);
+      if (input) {
+        input.value = '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+  });
+
+  $id('btn-add-color')?.addEventListener('click', () => addColorBuilderRow($id('prod-colors-list')));
+  $id('btn-edit-add-color')?.addEventListener('click', () => addColorBuilderRow($id('edit-prod-colors-list')));
 }
 
 function readCategory(id) {
@@ -288,6 +427,8 @@ export function initSellerDashboard() {
   $id('close-add-modal-btn')?.addEventListener('click', closeAdd);
   $id('cancel-add-modal-btn')?.addEventListener('click', closeAdd);
 
+  bindProductMediaAndColorBuilders();
+
   const addProductForm = $id('add-product-form');
   if (addProductForm) {
     addProductForm.addEventListener('submit', (e) => {
@@ -299,28 +440,35 @@ export function initSellerDashboard() {
 
       const promoVal = parseFloat($id('prod-promo-price')?.value || '0') || 0;
       const promoLabelVal = ($id('prod-promo-label')?.value || '').trim();
+      const colorValues = readColorBuilderRows('prod-colors-list');
+      const guideImg = ($id('prod-guide-image')?.value || '').trim();
+      const payload = {
+        shop_id: shopId,
+        name: $id('prod-name').value.trim(),
+        price: parseFloat($id('prod-price').value),
+        promo_price: promoVal,
+        promo_label: promoLabelVal,
+        stock: parseInt($id('prod-stock').value, 10),
+        images: collectProductImages($id('prod-image').value.trim(), colorValues),
+        description: $id('prod-desc').value.trim(),
+        ...readCategory('prod-category'),
+        options: mergeColorAndOtherOptions(colorValues, $id('prod-options')?.value)
+      };
+      if (guideImg) payload.size_guide = { image: guideImg };
 
       fetch(`${BASE_URL}/product`, {
         method: 'POST',
         headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({
-          shop_id: shopId,
-          name: $id('prod-name').value.trim(),
-          price: parseFloat($id('prod-price').value),
-          promo_price: promoVal,
-          promo_label: promoLabelVal,
-          stock: parseInt($id('prod-stock').value, 10),
-          images: [$id('prod-image').value.trim() || FALLBACK_IMG],
-          description: $id('prod-desc').value.trim(),
-          ...readCategory('prod-category'),
-          options: parseOptions($id('prod-options')?.value)
-        })
+        body: JSON.stringify(payload)
       })
         .then(res => res.json())
         .then(data => {
           if (data.status === 201) {
             showAlert('Produk ditambahkan ke katalog.', 'success');
             addProductForm.reset();
+            if ($id('prod-colors-list')) $id('prod-colors-list').innerHTML = '';
+            $id('prod-image')?.dispatchEvent(new Event('input'));
+            $id('prod-guide-image')?.dispatchEvent(new Event('input'));
             closeAdd();
             loadSellerProducts(shopId);
             requestOnboardingRefresh();
@@ -345,11 +493,19 @@ export function initSellerDashboard() {
       e.preventDefault();
       const id = $id('edit-prod-id').value;
       const shopId = getActiveShopId();
-      // Foto tambahan (mis. foto per warna) tetap disimpan; hanya foto utama yang diganti
       const firstImg = $id('edit-prod-image').value.trim();
+      const colorValues = readColorBuilderRows('edit-prod-colors-list');
       const restImgs = ((editingProduct && editingProduct.images) || []).slice(1).filter(u => u && u !== firstImg);
       const editPromoVal = parseFloat($id('edit-prod-promo-price')?.value || '0') || 0;
       const editPromoLbl = ($id('edit-prod-promo-label')?.value || '').trim();
+      const guideImg = ($id('edit-prod-guide-image')?.value || '').trim();
+      const prevGuide = (editingProduct && editingProduct.size_guide) || {};
+      const nextGuide = {
+        note: prevGuide.note || '',
+        image: guideImg,
+        columns: prevGuide.columns || [],
+        rows: prevGuide.rows || [],
+      };
       fetch(`${BASE_URL}/product/${id}`, {
         method: 'PUT',
         headers: authHeaders({ 'Content-Type': 'application/json' }),
@@ -359,10 +515,11 @@ export function initSellerDashboard() {
           promo_price: editPromoVal,
           promo_label: editPromoLbl,
           stock: parseInt($id('edit-prod-stock').value, 10),
-          images: [firstImg, ...restImgs],
+          images: collectProductImages(firstImg, colorValues, restImgs),
           description: $id('edit-prod-desc').value.trim(),
           ...readCategory('edit-prod-category'),
-          options: parseOptions($id('edit-prod-options')?.value, (editingProduct && editingProduct.options) || [])
+          options: mergeColorAndOtherOptions(colorValues, $id('edit-prod-options')?.value, (editingProduct && editingProduct.options) || []),
+          size_guide: nextGuide
         })
       })
         .then(res => res.json())
@@ -803,7 +960,15 @@ function loadSellerProducts(shopId) {
             const fallback = [...catSel.options].find(o => o.value.startsWith(`${catKey}|`));
             catSel.value = [...catSel.options].some(o => o.value === wanted) ? wanted : (fallback ? fallback.value : '');
           }
-          if ($id('edit-prod-options')) $id('edit-prod-options').value = optionsToText(p.options || []);
+          const allOpts = p.options || [];
+          const warnaGroup = allOpts.find(g => g.name.toLowerCase() === 'warna');
+          const otherOpts = allOpts.filter(g => g.name.toLowerCase() !== 'warna');
+          const editColorList = $id('edit-prod-colors-list');
+          if (editColorList) {
+            editColorList.innerHTML = '';
+            (warnaGroup && warnaGroup.values || []).forEach(v => addColorBuilderRow(editColorList, v));
+          }
+          if ($id('edit-prod-options')) $id('edit-prod-options').value = optionsToText(otherOpts);
           $id('edit-prod-name').value = p.name;
           $id('edit-prod-price').value = p.price;
           if ($id('edit-prod-promo-price')) $id('edit-prod-promo-price').value = p.promo_price || '';
@@ -812,6 +977,11 @@ function loadSellerProducts(shopId) {
           $id('edit-prod-desc').value = p.description || '';
           $id('edit-prod-image').value = (p.images && p.images[0]) || '';
           $id('edit-prod-image').dispatchEvent(new Event('input'));
+          const guideEl = $id('edit-prod-guide-image');
+          if (guideEl) {
+            guideEl.value = (p.size_guide && p.size_guide.image) || '';
+            guideEl.dispatchEvent(new Event('input'));
+          }
           $id('edit-product-modal')?.classList.add('active');
         }
         if (delBtn) {
@@ -858,6 +1028,7 @@ let cachedAdminReports = [];
 export function initAdminDashboard() {
   autoLabelTables();
   initAdminPlans();
+  initAdminCategoryQuotas(); // kuota kategori & daftar tunggu
   // Badge Toko Terpercaya: penilaian ulang manual (bisa juga dipanggil cron harian)
   $id('btn-recompute-tiers')?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
@@ -1798,12 +1969,17 @@ function disputeCardHTML(d, role) {
     ? `${fmtRp(total)} <span style="font-weight:400;color:var(--mute);font-size:12px;">(Total termasuk ongkir · Subtotal barang: ${fmtRp(subtotal)}${shipping > 0 ? ` + Ongkir: ${fmtRp(shipping)}` : ''})</span>`
     : `${fmtRp(total)} <span style="font-weight:400;color:var(--mute);font-size:12px;">(Subtotal barang)</span>`;
 
+  const firstShopId = (d.shop_ids && d.shop_ids[0]) || '';
+  const disputeChatBtn = (d.status === 'open' && firstShopId && d.buyer_id)
+    ? `<button class="btn-sm" type="button" data-dispute-chat data-shop-id="${esc(firstShopId)}" data-buyer-id="${esc(d.buyer_id)}" data-tx-short="${esc(shortId(d.transaction_id))}">Chat Sengketa (3 Pihak)</button>`
+    : '';
   let actions = '';
   if (d.status === 'open' && role === 'seller') {
-    actions = `<button class="btn-sm" type="button" data-dispute-reply="${esc(d.id)}">${d.seller_response ? 'Ubah tanggapan' : 'Tanggapi'}</button>`;
+    actions = `<button class="btn-sm" type="button" data-dispute-reply="${esc(d.id)}">${d.seller_response ? 'Ubah tanggapan' : 'Tanggapi'}</button>${disputeChatBtn}`;
   }
   if (d.status === 'open' && role === 'admin') {
     actions = `
+      ${disputeChatBtn}
       <button class="btn-sm btn-sm--danger" type="button" data-dispute-resolve="${esc(d.id)}" data-decision="refund">Refund ke pembeli</button>
       <button class="btn-sm btn-sm--ink" type="button" data-dispute-resolve="${esc(d.id)}" data-decision="release">Teruskan ke penjual</button>`;
   }
@@ -1893,6 +2069,15 @@ function loadDisputes(targetId, role, countId) {
   if (el.dataset.bound) return;
   el.dataset.bound = '1';
   el.addEventListener('click', (e) => {
+    const chatBtn = e.target.closest('[data-dispute-chat]');
+    if (chatBtn && window.openDisputeChat) {
+      window.openDisputeChat({
+        shopId: chatBtn.dataset.shopId,
+        buyerId: chatBtn.dataset.buyerId,
+        title: `Mediasi Sengketa #${chatBtn.dataset.txShort || ''}`,
+      });
+      return;
+    }
     const rep = e.target.closest('[data-dispute-reply]');
     const res = e.target.closest('[data-dispute-resolve]');
     if (rep) {

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="format-detection" content="telephone=no, email=no, address=no">
   <title>Pesanan saya — Vendora</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -10,10 +11,10 @@
   <link rel="icon" type="image/png" href="logo.png?v=102">
   <link rel="apple-touch-icon" href="logo.png?v=102">
   <meta name="theme-color" content="#0E0E0D">
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261214">
-  <link rel="stylesheet" href="css/theme.css?v=20261214">
-  <link rel="stylesheet" href="css/account.css?v=20261214">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261221">
+  <link rel="stylesheet" href="css/theme.css?v=20261230">
+  <link rel="stylesheet" href="css/account.css?v=20261221">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
@@ -148,9 +149,22 @@
           <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">Ceritakan masalahnya
             <textarea id="dispute-desc" class="auth-input" style="min-height:90px;" minlength="10" required placeholder="Minimal 10 karakter"></textarea>
           </label>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">Link foto bukti <span style="color:var(--mute);">(opsional, satu per baris)</span>
-            <textarea id="dispute-evidence" class="auth-input" style="min-height:56px;" placeholder="https://…"></textarea>
-          </label>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;">
+            <span>Foto bukti <span style="color:var(--mute);">(opsional, maks. 5 foto dari perangkat)</span></span>
+            <div class="dispute-upload-row">
+              <input type="file" id="dispute-evidence-file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
+              <button type="button" id="dispute-evidence-pick" class="dispute-upload-btn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload foto bukti</span>
+              </button>
+              <span id="dispute-evidence-status" class="dispute-upload-hint">0/5 foto · JPG, PNG, WEBP</span>
+            </div>
+            <div id="dispute-evidence-preview" class="dispute-evidence-grid" hidden></div>
+            <details class="dispute-ev-details">
+              <summary>Atau tempel link foto eksternal (opsional)</summary>
+              <textarea id="dispute-evidence" class="auth-input" style="min-height:52px;" placeholder="https://… (satu link per baris)"></textarea>
+            </details>
+          </div>
         </div>
         <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;padding:0 20px 16px;">
           <button type="button" id="dispute-cancel" class="btn-line">Batal</button>
@@ -160,6 +174,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=20261214"></script>
+  <script type="module" src="js/main.js?v=20261230"></script>
 </body>
 </html>
