@@ -12,7 +12,7 @@ import { applyShopTheme } from "./controller/theme.js?v=20261235";
 import { initWishlistPage, loadSocialState, isFollowing, toggleFollow, paintFollowButton } from "./controller/wishlist.js?v=20261235";
 import { initAboutPage, initHelpPage }            from "./controller/pages.js?v=20261235";
 import { initEasyMode } from "./easy-mode.js?v=20261235";
-import { initNotifications, initMobileMenu, initMobileBottomNav } from "./controller/navkit.js?v=20261235";
+import { initNotifications, initMobileMenu, initMobileBottomNav } from "./controller/navkit.js?v=20261237";
 
 // ─── Utilities ───────────────────────────────────────────────────────────────
 const $  = (sel, ctx = document) => ctx.querySelector(sel);

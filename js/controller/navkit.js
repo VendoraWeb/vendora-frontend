@@ -250,6 +250,8 @@ const BNAV_ICON = {
   box: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
   tx: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
   warn: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  cart: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>',
+  cat: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
   more: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
   shield: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
 };
@@ -298,34 +300,83 @@ export function initMobileBottomNav() {
   }
 }
 
+function openCartFromBottomNav() {
+  if (document.getElementById('cart-drawer')) {
+    document.dispatchEvent(new CustomEvent('vendora:open-cart'));
+    return;
+  }
+  const btn = document.getElementById('cart-toggle-btn');
+  if (btn) { btn.click(); return; }
+  window.location.href = 'index.html?cart=1';
+}
+
+function openCategoryFromBottomNav() {
+  const menuBtn = document.getElementById('nav-mobile-menu-btn');
+  if (menuBtn) {
+    menuBtn.click();
+    setTimeout(() => {
+      document.querySelector('.mnav-cats')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+    return;
+  }
+  window.location.href = 'index.html#catalog-anchor';
+}
+
+function syncCartBadge(targetEl) {
+  if (!targetEl) return;
+  const readCount = () => {
+    const dom = document.getElementById('cart-count');
+    if (dom) {
+      const n = parseInt(dom.textContent || '0', 10) || 0;
+      return n;
+    }
+    try {
+      const list = JSON.parse(localStorage.getItem('vendora_cart') || '[]');
+      if (Array.isArray(list)) return list.reduce((s, it) => s + (Number(it.quantity) || 1), 0);
+    } catch { /* abaikan */ }
+    return 0;
+  };
+  const paint = () => {
+    const n = readCount();
+    targetEl.hidden = n <= 0;
+    targetEl.textContent = n > 99 ? '99+' : (n > 0 ? String(n) : '');
+  };
+  paint();
+  const dom = document.getElementById('cart-count');
+  if (dom) new MutationObserver(paint).observe(dom, { childList: true, characterData: true, subtree: true });
+  window.addEventListener('storage', paint);
+  setTimeout(paint, 800);
+}
+
 function initStorefrontBottomNav(path, isPage) {
   const session = getActiveSession();
   const u = session && session.user;
   const isHome = isPage('index.html') || path === '/' || path.endsWith('/');
+  const isMe = isPage('akun.html') || isPage('pesanan.html') || isPage('wishlist.html');
 
   let tabs;
   if (u && u.role === 'admin') {
     tabs = [
       { key: 'home', label: 'Beranda', href: 'index.html', icon: BNAV_ICON.home, active: isHome },
       { key: 'admin', label: 'Admin', href: 'admin.html', icon: BNAV_ICON.shield, active: false },
-      { key: 'chat', label: 'Chat', action: 'chat', icon: BNAV_ICON.chat, badge: true },
-      { key: 'akun', label: 'Akun', href: 'akun.html', icon: BNAV_ICON.user, active: isPage('akun.html') },
+      { key: 'chat', label: 'Chat', action: 'chat', icon: BNAV_ICON.chat, chatBadge: true },
+      { key: 'akun', label: 'Saya', href: 'akun.html', icon: BNAV_ICON.user, active: isMe },
     ];
   } else if (u && u.role === 'seller') {
     tabs = [
       { key: 'home', label: 'Beranda', href: 'index.html', icon: BNAV_ICON.home, active: isHome },
       { key: 'toko', label: 'Toko', href: 'seller.html', icon: BNAV_ICON.shop, active: false },
-      { key: 'pesanan', label: 'Pesanan', href: 'pesanan.html', icon: BNAV_ICON.orders, active: isPage('pesanan.html') },
-      { key: 'chat', label: 'Chat', action: 'chat', icon: BNAV_ICON.chat, badge: true },
-      { key: 'akun', label: 'Akun', href: 'akun.html', icon: BNAV_ICON.user, active: isPage('akun.html') },
+      { key: 'cart', label: 'Keranjang', action: 'cart', icon: BNAV_ICON.cart, cartBadge: true },
+      { key: 'chat', label: 'Chat', action: 'chat', icon: BNAV_ICON.chat, chatBadge: true },
+      { key: 'akun', label: 'Saya', href: 'akun.html', icon: BNAV_ICON.user, active: isMe },
     ];
   } else {
     tabs = [
       { key: 'home', label: 'Beranda', href: 'index.html', icon: BNAV_ICON.home, active: isHome },
-      { key: 'pesanan', label: 'Pesanan', href: 'pesanan.html', icon: BNAV_ICON.orders, active: isPage('pesanan.html') },
-      { key: 'wishlist', label: 'Wishlist', href: 'wishlist.html', icon: BNAV_ICON.wish, active: isPage('wishlist.html') },
-      { key: 'chat', label: 'Chat', action: 'chat', icon: BNAV_ICON.chat, badge: Boolean(u) },
-      { key: 'akun', label: u ? 'Akun' : 'Masuk', href: u ? 'akun.html' : 'login.html', icon: BNAV_ICON.user, active: isPage('akun.html') },
+      { key: 'cat', label: 'Kategori', action: 'cat', icon: BNAV_ICON.cat },
+      { key: 'cart', label: 'Keranjang', action: 'cart', icon: BNAV_ICON.cart, cartBadge: true },
+      { key: 'chat', label: 'Chat', action: 'chat', icon: BNAV_ICON.chat, chatBadge: Boolean(u) },
+      { key: 'akun', label: u ? 'Saya' : 'Masuk', href: u ? 'akun.html' : 'login.html', icon: BNAV_ICON.user, active: isMe },
     ];
   }
 
@@ -333,18 +384,25 @@ function initStorefrontBottomNav(path, isPage) {
   nav.className = 'mbnav mbnav--store';
   nav.setAttribute('aria-label', 'Navigasi utama HP');
   nav.innerHTML = tabs.map((t) => {
-    const badgeHTML = t.badge ? '<span class="mbnav-badge" data-mbnav-chat-badge hidden></span>' : '';
+    const badgeHTML = t.chatBadge
+      ? '<span class="mbnav-badge" data-mbnav-chat-badge hidden></span>'
+      : t.cartBadge
+        ? '<span class="mbnav-badge" data-mbnav-cart-badge hidden></span>'
+        : '';
     const inner = `<span class="mbnav-ico" aria-hidden="true">${t.icon}${badgeHTML}</span><span class="mbnav-lbl">${esc(t.label)}</span>`;
-    if (t.action === 'chat') {
-      return `<button type="button" class="mbnav-item" data-mbnav-chat>${inner}</button>`;
+    if (t.action) {
+      return `<button type="button" class="mbnav-item" data-mbnav-action="${t.action}">${inner}</button>`;
     }
     return `<a href="${t.href}" class="mbnav-item${t.active ? ' is-active' : ''}"${t.active ? ' aria-current="page"' : ''}>${inner}</a>`;
   }).join('');
 
   document.body.appendChild(nav);
   document.body.classList.add('has-mbnav');
-  nav.querySelector('[data-mbnav-chat]')?.addEventListener('click', openChatFromBottomNav);
+  nav.querySelector('[data-mbnav-action="chat"]')?.addEventListener('click', openChatFromBottomNav);
+  nav.querySelector('[data-mbnav-action="cart"]')?.addEventListener('click', openCartFromBottomNav);
+  nav.querySelector('[data-mbnav-action="cat"]')?.addEventListener('click', openCategoryFromBottomNav);
   mirrorBadge('.cdock-badge', nav.querySelector('[data-mbnav-chat-badge]'));
+  syncCartBadge(nav.querySelector('[data-mbnav-cart-badge]'));
 }
 
 function initConsoleBottomNav(kind) {
