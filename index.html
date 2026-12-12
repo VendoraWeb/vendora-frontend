@@ -21,10 +21,12 @@
   <link rel="apple-touch-icon" href="logo.png?v=102">
   <meta name="theme-color" content="#0E0E0D">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261221">
-  <link rel="stylesheet" href="css/theme.css?v=20261230">
-  <link rel="stylesheet" href="css/storefront.css?v=20261221">
+  <link rel="stylesheet" href="css/style.css?v=20261235">
+  <link rel="stylesheet" href="css/theme.css?v=20261235">
+  <link rel="stylesheet" href="css/storefront.css?v=20261235">
+  <link rel="stylesheet" href="css/address.css?v=20261235">
   <script>document.documentElement.classList.add('js');</script>
+  <script>try{if(localStorage.getItem('vendora_mode_mudah')==='1')document.documentElement.classList.add('mode-mudah')}catch(e){}</script>
 </head>
 <body>
 
@@ -409,15 +411,7 @@
         <div class="checkout-main">
           <section class="checkout-section">
             <h4><span class="step-no">1</span>Alamat pengiriman</h4>
-            <div class="form-group">
-              <label for="checkout-recipient-name">Nama penerima</label>
-              <input type="text" id="checkout-recipient-name" class="auth-input" placeholder="Nama lengkap penerima" autocomplete="name">
-            </div>
-            <div class="form-group" style="margin-bottom:12px;">
-              <label for="checkout-address-input">Alamat lengkap</label>
-              <textarea id="checkout-address-input" class="auth-input" style="min-height:84px;" placeholder="Jalan, nomor rumah, kecamatan, kota (mis. Bandung / Surabaya), kode pos" autocomplete="street-address"></textarea>
-              <span class="form-hint">Simpan alamat di <a href="akun.html">Pengaturan akun</a> supaya terisi otomatis.</span>
-            </div>
+            <div class="ab-checkout" id="checkout-address"></div>
             <div class="form-group" style="margin-bottom:0;">
               <label for="checkout-courier-select">Kurir pengiriman</label>
               <select id="checkout-courier-select" class="auth-input">
@@ -451,14 +445,15 @@
             <div class="checkout-grand"><dt>Total bayar</dt><dd class="snap-amount" id="snap-amount-display">Rp 0</dd></div>
           </dl>
           <button type="button" class="btn-ink pay-now-btn" id="pay-now-btn">Bayar sekarang</button>
-          <p class="checkout-note">Pembayaran ditahan Vendora dan baru diteruskan ke penjual setelah paket kamu terima.</p>
+          <button type="button" class="btn-line pay-later-btn" id="pay-later-btn">Bayar nanti (batas 15 menit)</button>
+          <p class="checkout-note">Pembayaran masih simulasi, tidak ada uang sungguhan yang ditarik. Pembayaran ditahan Vendora dan baru diteruskan ke penjual setelah paket kamu terima.</p>
         </aside>
       </div>
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=20261230"></script>
-  <script src="js/storefront.js?v=20261221" defer></script>
+  <script type="module" src="js/main.js?v=20261235"></script>
+  <script src="js/storefront.js?v=20261235" defer></script>
 
 
 </body>

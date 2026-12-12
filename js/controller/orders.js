@@ -1,9 +1,11 @@
 // ─── Halaman "Pesanan saya" (pesanan.html) ───────────────────────────────────
-import { BASE_URL, getActiveSession, authHeaders } from "../config/api.js?v=20261230";
-import { esc, fmtRp, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261221";
-import { loadCatalogData, isLegacyMockName, cartItemFor } from "./product.js?v=20261228";
-import { addToCart } from "./transaction.js?v=20261221";
-import { compressImage } from "./chat.js?v=20261230";
+import { BASE_URL, getActiveSession, authHeaders } from "../config/api.js?v=20261235";
+import { esc, fmtRp, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261235";
+import { loadCatalogData, isLegacyMockName, cartItemFor } from "./product.js?v=20261235";
+import { addToCart } from "./transaction.js?v=20261235";
+import { compressImage } from "./chat.js?v=20261235";
+import { payState, dropPayToken } from "../pay-later.js?v=20261235";
+import { orderStatusText } from "../order-status.js?v=20261235";
 
 const $ = (id) => document.getElementById(id);
 const notify = (msg, type) => { if (window.showAlert) window.showAlert(msg, type); };
@@ -17,15 +19,11 @@ function shipInfo(status, t) {
   return kurir + resi;
 }
 
-/** Status dana pembeli (escrow). Pesanan lama tanpa escrow tidak diberi label. */
-function escrowBadge(status, escrow) {
-  if (!escrow || escrow === 'unpaid') return '';
-  const [text, tone] = status === 'disputed' ? ['Dana dibekukan, menunggu keputusan admin', 'warn']
-    : escrow === 'released' ? ['Dana diteruskan ke penjual', 'good']
-    : escrow === 'refunded' ? ['Dana dikembalikan ke kamu', 'bad']
-    : ['Dana ditahan aman oleh Vendora', 'warn'];
-  return `<span class="escrow-chip escrow-chip--${tone}">${text}</span>`;
-}
+const PAY_HINT = {
+  ready: (t) => t.payment_expires_at ? `Bayar sebelum <b>${fmtDateTime(t.payment_expires_at)}</b>. Setelah itu pesanan dibatalkan otomatis.` : '',
+  'other-device': () => 'Pembayaran hanya bisa dilanjutkan di perangkat dan browser tempat kamu memesan.',
+  expired: () => 'Batas waktu bayar sudah habis. Pesanan akan dibatalkan otomatis.',
+};
 const STEPS = [
   { key: 'pending', label: 'Dipesan' },
   { key: 'paid',    label: 'Dikemas' },
@@ -33,14 +31,6 @@ const STEPS = [
   { key: 'success', label: 'Selesai' },
 ];
 const STEP_INDEX = { pending: 0, paid: 1, shipped: 2, disputed: 2, success: 3 };
-const NOTE = {
-  pending:   'Menunggu penjual mengonfirmasi pesananmu.',
-  paid:      'Penjual sedang mengemas pesananmu.',
-  shipped:   'Paket sedang dalam perjalanan ke alamatmu.',
-  success:   'Paket sudah diterima. Terima kasih sudah berbelanja!',
-  disputed:  'Komplain sedang ditinjau admin. Dana kamu tetap aman di Escrow sampai ada keputusan.',
-  cancelled: 'Pesanan ini dibatalkan.',
-};
 
 let orders = [];
 let filter = 'all';
@@ -126,6 +116,8 @@ function renderList() {
 
   list.innerHTML = shown.map(o => {
     const t = o.tx;
+    const say = orderStatusText(t.status, t.escrow_status, 'buyer');
+    const pay = payState(t).state;
     const step = STEP_INDEX[o.status];
     const canBuyAgain = o.items.some(i => i.product && i.product.stock > 0);
     return `
@@ -135,7 +127,7 @@ function renderList() {
             <span class="order-no">${esc(shortId(t.id))}</span>
             <span class="order-date">${fmtDateTime(t.created_at)}</span>
           </div>
-          ${txStatusHTML(o.status, { long: true })}
+          ${txStatusHTML(o.status)}
         </header>
 
         ${o.groups.map(g => `
@@ -164,17 +156,18 @@ function renderList() {
         <ol class="order-track" aria-label="Status pengiriman">
           ${STEPS.map((s, i) => `<li class="${i <= step ? 'done' : ''}${i === step ? ' current' : ''}"><span>${s.label}</span></li>`).join('')}
         </ol>` : ''}
+        <p class="order-say">${esc(say.text)}</p>
         <p class="order-note">
-          ${NOTE[o.status] || ''}
+          ${PAY_HINT[pay] ? PAY_HINT[pay](t) : ''}
           ${o.status === 'shipped' && t.auto_complete_at ? ` Jika tidak ada konfirmasi atau komplain, pesanan selesai otomatis pada <b>${fmtDateTime(t.auto_complete_at)}</b>.` : ''}
           ${t.auto_completed ? ' (Diselesaikan otomatis oleh sistem.)' : ''}
           ${shipInfo(o.status, t)}
-          ${escrowBadge(o.status, t.escrow_status)}
+          <small class="order-tech">${esc(say.tech)}</small>
         </p>
 
         <footer class="order-bottom">
           <div class="order-ship">
-            <span>Dikirim ke <b>${esc(t.recipient_name || 'Pembeli')}</b></span>
+            <span>Dikirim ke <b>${esc(t.recipient_name || 'Pembeli')}</b>${t.recipient_phone ? ` · ${esc(t.recipient_phone)}` : ''}</span>
             ${t.shipping_address ? `<small>${esc(t.shipping_address)}</small>` : ''}
           </div>
           <div class="order-sum">
@@ -184,6 +177,7 @@ function renderList() {
             ${t.shipping_subsidy ? `<small class="order-voucher">Gratis ongkir −${fmtRp(t.shipping_subsidy)}</small>` : ''}
           </div>
           <div class="order-actions">
+            ${pay === 'ready' ? `<button type="button" class="btn-ink btn-ink--sm" data-pay="${esc(t.id)}">Bayar sekarang (simulasi)</button>` : ''}
             ${TRACKABLE.has(o.status) && t.tracking_history ? `<button type="button" class="btn-line btn-line--sm" data-track="${esc(t.id)}">Lacak paket</button>` : ''}
             ${o.status === 'shipped' ? `<button type="button" class="btn-ink btn-ink--sm" data-confirm-received="${esc(t.id)}">Pesanan diterima</button><button type="button" class="btn-line btn-line--sm" data-dispute="${esc(t.id)}">Ajukan komplain</button>` : ''}
             ${o.status === 'disputed' && (t.shop_id || (t.items && t.items[0] && t.items[0].shop_id)) ? `<button type="button" class="btn-ink btn-ink--sm" data-order-dispute-chat data-shop-id="${esc(t.shop_id || t.items[0].shop_id)}" data-tx-short="${esc(shortId(t.id))}">Chat Sengketa (3 Pihak)</button>` : ''}
@@ -252,13 +246,38 @@ export async function initOrdersPage() {
   }));
   $('orders-search').addEventListener('input', (e) => { query = e.target.value; renderList(); });
 
+  // Pembeli: bayar pesanan "Bayar nanti". Pembayaran tetap simulasi; server yang memeriksa token & batas waktu.
+  $('orders-list').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-pay]');
+    if (!btn || btn.disabled) return;
+    const o = orders.find(x => x.tx.id === btn.dataset.pay);
+    const pay = payState(o && o.tx);
+    if (pay.state !== 'ready') { renderList(); return; }
+    btn.disabled = true;
+    btn.textContent = 'Memproses…';
+    try {
+      const res = await fetch(`${BASE_URL}/payment/${o.tx.id}/pay`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payment_token: pay.token }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Pembayaran gagal. Coba lagi.');
+      dropPayToken(o.tx.id);
+      notify('Pembayaran simulasi berhasil. Pesanan diteruskan ke penjual.', 'success');
+    } catch (err) {
+      notify(err.message, 'error');
+    }
+    try { await reloadOrders(); } catch { renderList(); }
+  });
+
   // Pembeli: batalkan pesanan yang belum diproses penjual
   $('orders-list').addEventListener('click', async (e) => {
     const act = e.target.closest('[data-cancel]');
     if (!act) return;
     const id = act.dataset.cancel;
     const status = 'cancelled';
-    if (!confirm('Batalkan pesanan ini? Dana dikembalikan dan stok dikembalikan ke penjual.')) return;
+    const unpaid = orders.find(x => x.tx.id === id)?.tx.status === 'pending_payment';
+    if (!confirm(unpaid ? 'Batalkan pesanan ini? Pesanan belum dibayar.' : 'Batalkan pesanan ini? Dana dikembalikan dan stok dikembalikan ke penjual.')) return;
     act.disabled = true;
     try {
       const res = await fetch(`${BASE_URL}/transaction/${id}/status`, {
@@ -272,7 +291,7 @@ export async function initOrdersPage() {
         o.tx.status = status;
         if (o.tx.escrow_status === 'held') o.tx.escrow_status = 'refunded';
       }
-      if (window.showAlert) window.showAlert('Pesanan dibatalkan. Dana dikembalikan ke kamu.', 'success');
+      if (window.showAlert) window.showAlert(unpaid ? 'Pesanan dibatalkan.' : 'Pesanan dibatalkan. Dana dikembalikan ke kamu.', 'success');
       renderTabs();
       renderList();
     } catch (err) {

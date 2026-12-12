@@ -369,10 +369,18 @@
     padding: 0 20px 40px;
     border-radius: 20px 20px 0 0;
   }
-  .auth-top { position: absolute; top: -212px; right: 16px; padding: 0; }
+  .auth-top { position: absolute; top: -212px; right: 16px; padding: 0; display: flex; align-items: center; gap: 8px; }
   .auth-page .auth-top .auth-mobile-logo { display: none; }
   .auth-back { color: #fff; background: rgba(255,255,255,0.16); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .auth-back:hover { color: #fff; background: rgba(255,255,255,0.26); }
+  .auth-top .easy-toggle--auth {
+    height: 40px; padding: 0 12px;
+    border: 1px solid rgba(255,255,255,0.24);
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .auth-top .easy-toggle--auth[aria-pressed="true"] { background: #fff; color: var(--ink); border-color: #fff; }
   .auth-form-wrap { margin: 0 auto; padding: 28px 0 0; max-width: 440px; }
   .auth-page .auth-tabs { margin-bottom: 28px; }
   .auth-title { font-size: 26px; }

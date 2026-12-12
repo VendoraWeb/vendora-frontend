@@ -1,13 +1,18 @@
-import { BASE_URL, getActiveSession, clearActiveSession, authHeaders } from "../config/api.js?v=20261223";
-import { esc, fmtRp, fmtRpShort, fmtDate, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261221";
-import { CATEGORIES, categoryOf } from "../categories.js?v=20261221";
-import { loadMyShop, renderLeaseCard, initRentOnboarding, initAdminPlans, initAdminCategoryQuotas } from "./ruko.js?v=20261222";
-import { isLegacyMockName } from "./product.js?v=20261228";
-import { compressImage } from "./chat.js?v=20261227";
-import { initSellerVouchers, initSellerFreeShipping } from "./voucher.js?v=20261221";
-import { initSellerTheme } from "./theme.js?v=20261221";
-import { initSellerAnalytics } from "./analytics.js?v=20261221";
-import { initSellerOnboarding, requestOnboardingRefresh, savedPayout, openPayoutModal } from "./onboarding.js?v=20261221";
+import { BASE_URL, getActiveSession, clearActiveSession, authHeaders } from "../config/api.js?v=20261235";
+import { esc, fmtRp, fmtRpShort, fmtDate, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261235";
+import { CATEGORIES, categoryOf } from "../categories.js?v=20261235";
+import { loadMyShop, renderLeaseCard, initRentOnboarding, initAdminPlans, initAdminCategoryQuotas } from "./ruko.js?v=20261235";
+import { isLegacyMockName } from "./product.js?v=20261235";
+import { compressImage } from "./chat.js?v=20261235";
+import { initSellerVouchers, initSellerFreeShipping } from "./voucher.js?v=20261235";
+import { initSellerTheme } from "./theme.js?v=20261235";
+import { initSellerAnalytics } from "./analytics.js?v=20261235";
+import { initSellerOnboarding, requestOnboardingRefresh, savedPayout, openPayoutModal } from "./onboarding.js?v=20261235";
+import { orderStatusText } from "../order-status.js?v=20261235";
+import { mountPhotoField, mountStockStepper, initReadyShop } from "./readyshop.js?v=20261235";
+
+let addPhotos = { get: () => [], set: () => {}, clear: () => {}, busy: () => false };
+let editPhotos = addPhotos;
 
 let activeShopIdCache = '';
 function setActiveShopId(id) {
@@ -157,15 +162,15 @@ function mergeColorAndOtherOptions(colorValues, rawTextarea, existingOptions = [
   return parseOptions(rawTextarea, existingOptions);
 }
 
-function collectProductImages(mainImg, colorValues, existingRest = []) {
+// Foto produk wajib foto asli (1–10, diunggah ke server); foto warna ikut digabung tanpa duplikat.
+function collectProductImages(photos, colorValues) {
   const list = [];
   const pushUnique = (u) => {
     const s = String(u || '').trim();
     if (s && !list.includes(s)) list.push(s);
   };
-  pushUnique(mainImg || FALLBACK_IMG);
+  (photos || []).forEach(pushUnique);
   colorValues.forEach((v) => { if (v.image) pushUnique(v.image); });
-  existingRest.forEach(pushUnique);
   return list;
 }
 
@@ -428,6 +433,11 @@ export function initSellerDashboard() {
   $id('cancel-add-modal-btn')?.addEventListener('click', closeAdd);
 
   bindProductMediaAndColorBuilders();
+  // Foto asli wajib (kamera/galeri) dan stok dengan tombol −/+ (Ruko Siap Pakai)
+  addPhotos = mountPhotoField($id('prod-photos'));
+  editPhotos = mountPhotoField($id('edit-prod-photos'));
+  mountStockStepper($id('prod-stock'));
+  mountStockStepper($id('edit-prod-stock'));
 
   const addProductForm = $id('add-product-form');
   if (addProductForm) {
@@ -435,6 +445,8 @@ export function initSellerDashboard() {
       e.preventDefault();
       const shopId = getActiveShopId();
       if (!shopId) { showAlert('Data ruko belum termuat. Muat ulang halaman.', 'error'); return; }
+      if (addPhotos.busy()) { showAlert('Tunggu foto selesai diunggah.', 'error'); return; }
+      if (!addPhotos.get().length) { showAlert('Tambahkan minimal 1 foto asli produk.', 'error'); return; }
       const submitBtn = addProductForm.querySelector('[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
 
@@ -449,7 +461,7 @@ export function initSellerDashboard() {
         promo_price: promoVal,
         promo_label: promoLabelVal,
         stock: parseInt($id('prod-stock').value, 10),
-        images: collectProductImages($id('prod-image').value.trim(), colorValues),
+        images: collectProductImages(addPhotos.get(), colorValues),
         description: $id('prod-desc').value.trim(),
         ...readCategory('prod-category'),
         options: mergeColorAndOtherOptions(colorValues, $id('prod-options')?.value)
@@ -467,7 +479,8 @@ export function initSellerDashboard() {
             showAlert('Produk ditambahkan ke katalog.', 'success');
             addProductForm.reset();
             if ($id('prod-colors-list')) $id('prod-colors-list').innerHTML = '';
-            $id('prod-image')?.dispatchEvent(new Event('input'));
+            addPhotos.clear();
+            $id('prod-stock')?.dispatchEvent(new Event('input'));
             $id('prod-guide-image')?.dispatchEvent(new Event('input'));
             closeAdd();
             loadSellerProducts(shopId);
@@ -493,9 +506,9 @@ export function initSellerDashboard() {
       e.preventDefault();
       const id = $id('edit-prod-id').value;
       const shopId = getActiveShopId();
-      const firstImg = $id('edit-prod-image').value.trim();
       const colorValues = readColorBuilderRows('edit-prod-colors-list');
-      const restImgs = ((editingProduct && editingProduct.images) || []).slice(1).filter(u => u && u !== firstImg);
+      if (editPhotos.busy()) { showAlert('Tunggu foto selesai diunggah.', 'error'); return; }
+      if (!editPhotos.get().length) { showAlert('Tambahkan minimal 1 foto produk.', 'error'); return; }
       const editPromoVal = parseFloat($id('edit-prod-promo-price')?.value || '0') || 0;
       const editPromoLbl = ($id('edit-prod-promo-label')?.value || '').trim();
       const guideImg = ($id('edit-prod-guide-image')?.value || '').trim();
@@ -515,7 +528,7 @@ export function initSellerDashboard() {
           promo_price: editPromoVal,
           promo_label: editPromoLbl,
           stock: parseInt($id('edit-prod-stock').value, 10),
-          images: collectProductImages(firstImg, colorValues, restImgs),
+          images: collectProductImages(editPhotos.get(), colorValues),
           description: $id('edit-prod-desc').value.trim(),
           ...readCategory('edit-prod-category'),
           options: mergeColorAndOtherOptions(colorValues, $id('edit-prod-options')?.value, (editingProduct && editingProduct.options) || []),
@@ -587,7 +600,7 @@ async function checkSellerShop() {
     const el = $id(`shop-${st}-banner`);
     if (el) el.style.display = status === st ? 'flex' : 'none';
   });
-  document.querySelectorAll('[data-open-add-product]').forEach(b => {
+  document.querySelectorAll('[data-open-add-product],[data-open-ready-shop]').forEach(b => {
     b.disabled = status !== 'active';
     b.title = status === 'active' ? '' : label;
   });
@@ -601,6 +614,7 @@ async function checkSellerShop() {
   initSellerAnalytics(myShop);
   initSellerOnboarding(myShop);
   renderLeaseCard(myShop, { onChange: () => checkSellerShop() });
+  initReadyShop({ shop: myShop, onSaved: () => { loadSellerProducts(myShop.id); requestOnboardingRefresh(); } });
 }
 
 // Badge Toko Terpercaya: status & syarat yang belum terpenuhi (dinilai ulang berkala oleh admin)
@@ -817,20 +831,22 @@ function renderSellerOrders() {
   };
   tbody.innerHTML = list.map(o => {
     const t = o.tx;
+    const say = orderStatusText(t.status, t.escrow_status, 'seller');
+    const unpaid = t.status === 'pending_payment'; // server menolak perubahan status sebelum dibayar
     return `
       <tr>
         <td><span class="mono">${esc(shortId(t.id))}</span><span class="sub">${fmtDateTime(t.created_at)}</span></td>
-        <td><span class="strong">${esc(t.recipient_name || 'Pembeli')}</span><span class="sub truncate" title="${esc(t.shipping_address || '')}">${esc(t.shipping_address || 'Alamat belum diisi')}</span></td>
+        <td><span class="strong">${esc(t.recipient_name || 'Pembeli')}</span>${t.recipient_phone ? `<span class="sub">${esc(t.recipient_phone)}</span>` : ''}<span class="sub truncate" title="${esc(t.shipping_address || '')}">${esc(t.shipping_address || 'Alamat belum diisi')}</span></td>
         <td class="truncate" title="${esc(orderItemsText(o))}">${esc(orderItemsText(o))}</td>
         <td class="num strong">${fmtRp(o.revenue)}</td>
-        <td>${txStatusHTML(o.status)}</td>
+        <td>${txStatusHTML(o.status)}<span class="sub order-say-sub" title="${esc(say.tech)}">${esc(say.text)}</span></td>
         <td class="actions">
-          ${NEXT[o.status]
+          ${NEXT[o.status] && !unpaid
             ? `<label class="select-wrap select-wrap--sm">
                 <span class="visually-hidden">Ubah status ${esc(shortId(t.id))}</span>
                 <select data-order-id="${esc(t.id)}" data-current="${esc(o.status)}">${opts(o.status)}</select>
               </label>`
-            : `<span class="muted" style="font-size:12px;">${esc(lockedNote[o.status] || '–')}</span>`}
+            : `<span class="muted" style="font-size:12px;">${esc(unpaid ? 'Menunggu pembayaran' : lockedNote[o.status] || '–')}</span>`}
         </td>
       </tr>`;
   }).join('');
@@ -974,9 +990,9 @@ function loadSellerProducts(shopId) {
           if ($id('edit-prod-promo-price')) $id('edit-prod-promo-price').value = p.promo_price || '';
           if ($id('edit-prod-promo-label')) $id('edit-prod-promo-label').value = p.promo_label || '';
           $id('edit-prod-stock').value = p.stock;
+          $id('edit-prod-stock').dispatchEvent(new Event('input'));
           $id('edit-prod-desc').value = p.description || '';
-          $id('edit-prod-image').value = (p.images && p.images[0]) || '';
-          $id('edit-prod-image').dispatchEvent(new Event('input'));
+          editPhotos.set(p.images);
           const guideEl = $id('edit-prod-guide-image');
           if (guideEl) {
             guideEl.value = (p.size_guide && p.size_guide.image) || '';

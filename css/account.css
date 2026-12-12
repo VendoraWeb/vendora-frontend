@@ -170,7 +170,8 @@
 .acc-fields .form-hint { display: block; margin-top: 6px; font-size: 12.5px; color: var(--mute); line-height: 1.45; }
 .acc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
 .acc-card-foot {
-  display: flex; justify-content: flex-end; align-items: center; gap: 10px;
+  /* Tombol di kiri supaya tidak tertutup tombol Chat & Forum di pojok kanan bawah */
+  display: flex; justify-content: flex-start; align-items: center; gap: 10px;
   padding: 16px 28px;
   border-top: 1px solid var(--line);
   background: #FCFCFB;
@@ -457,7 +458,10 @@ label.btn-line { cursor: pointer; }
 .order-track li.done::before { background: var(--ink); border-color: var(--ink); }
 .order-track li.done::after { background: var(--ink); }
 .order-track li.current span { font-weight: 600; }
-.order-note { margin: 12px 20px 0; padding: 10px 12px; border-radius: 6px; background: #FAFAF9; font-size: 13px; color: var(--mute); }
+.order-say { margin: 16px 20px 0; font-size: 15px; font-weight: 600; line-height: 1.5; color: var(--ink); }
+.order-tech { display: block; font-size: 12px; color: var(--mute); }
+.orders-sim { margin: 6px 0 0; font-size: 13px; color: var(--mute); }
+.order-note { margin: 8px 20px 0; padding: 10px 12px; border-radius: 6px; background: #FAFAF9; font-size: 13px; color: var(--mute); }
 .order-note b { color: var(--ink); font-weight: 500; font-family: var(--font-label); }
 .order-bottom {
   display: grid;
@@ -489,7 +493,8 @@ label.btn-line { cursor: pointer; }
   .otab { padding: 0 12px; height: 46px; }
   .order-top, .order-shop, .order-bottom { padding-left: 14px; padding-right: 14px; }
   .order-track { margin: 16px 14px 0; }
-  .order-note { margin: 12px 14px 0; }
+  .order-say { margin: 14px 14px 0; }
+  .order-note { margin: 8px 14px 0; }
   .order-items li { grid-template-columns: 52px minmax(0, 1fr) auto; }
   .order-thumb { width: 52px; height: 52px; }
   .order-bottom { grid-template-columns: 1fr; }
@@ -518,7 +523,3 @@ label.btn-line { cursor: pointer; }
 .order-item-variant { display: block; font-size: 12px; color: var(--mute); margin-top: 2px; }
 
 /* Status dana escrow di kartu pesanan */
-.escrow-chip { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; line-height: 1.6; vertical-align: 1px; }
-.escrow-chip--warn { background: #FEF3C7; color: #92400E; }
-.escrow-chip--good { background: #DCFCE7; color: #166534; }
-.escrow-chip--bad  { background: #FEE2E2; color: #991B1B; }

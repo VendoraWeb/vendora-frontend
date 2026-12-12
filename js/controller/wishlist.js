@@ -1,8 +1,8 @@
 // ─── Wishlist & ikuti toko ──────────────────────────────────────────────────
 // Status tersimpan/diikuti dimuat sekali per halaman. Tombol hati di kartu, detail
 // produk, dan halaman Wishlist saling sinkron lewat atribut data-wish.
-import { BASE_URL, getActiveSession } from "../config/api.js?v=20261221";
-import { esc, fmtRp } from "../ui.js?v=20261221";
+import { BASE_URL, getActiveSession } from "../config/api.js?v=20261235";
+import { esc, fmtRp } from "../ui.js?v=20261235";
 
 const savedIds = new Set();
 const followedIds = new Set();

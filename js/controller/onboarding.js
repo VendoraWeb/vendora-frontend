@@ -2,8 +2,8 @@
 // Status langkah dihitung server (GET /shop/mine -> onboarding). Modul ini hanya
 // menampilkan, menautkan ke panel terkait, dan memuat ulang setelah ada perubahan
 // (event "vendora:onboarding-refresh" dikirim modul produk, voucher, tema, rekening).
-import { BASE_URL } from "../config/api.js?v=20261221";
-import { esc } from "../ui.js?v=20261221";
+import { BASE_URL } from "../config/api.js?v=20261235";
+import { esc } from "../ui.js?v=20261235";
 
 const $id = (id) => document.getElementById(id);
 const notify = (msg, type) => window.showAlert && window.showAlert(msg, type);

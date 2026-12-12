@@ -1,17 +1,18 @@
-import { initAuth }                                from "./controller/auth.js?v=20261221";
-import { loadCatalogProducts, initSearch, setCatalogSort, clearSearch, openProductById } from "./controller/product.js?v=20261228";
-import { initCart, updateCartUI }                   from "./controller/transaction.js?v=20261221";
-import { CATEGORIES, CATEGORY_BY_KEY, categoryImage } from "./categories.js?v=20261221";
-import { initChatDock }                           from "./controller/chat.js?v=20261230";
-import { initSellerDashboard, initAdminDashboard }  from "./controller/dashboard.js?v=20261228";
-import { getActiveSession, BASE_URL, logout }                  from "./config/api.js?v=20261230";
-import { esc } from "./ui.js?v=20261221";
-import { initAccountPage }                        from "./controller/account.js?v=20261221";
-import { initOrdersPage }                         from "./controller/orders.js?v=20261230";
-import { applyShopTheme } from "./controller/theme.js?v=20261221";
-import { initWishlistPage, loadSocialState, isFollowing, toggleFollow, paintFollowButton } from "./controller/wishlist.js?v=20261221";
-import { initAboutPage, initHelpPage }            from "./controller/pages.js?v=20261221";
-import { initNotifications, initMobileMenu }      from "./controller/navkit.js?v=20261221";
+import { initAuth }                                from "./controller/auth.js?v=20261236";
+import { loadCatalogProducts, initSearch, setCatalogSort, clearSearch, openProductById } from "./controller/product.js?v=20261236";
+import { initCart, updateCartUI }                   from "./controller/transaction.js?v=20261236";
+import { CATEGORIES, CATEGORY_BY_KEY, categoryImage } from "./categories.js?v=20261236";
+import { initChatDock }                           from "./controller/chat.js?v=20261236";
+import { initSellerDashboard, initAdminDashboard }  from "./controller/dashboard.js?v=20261236";
+import { getActiveSession, BASE_URL, logout }                  from "./config/api.js?v=20261236";
+import { esc } from "./ui.js?v=20261236";
+import { initAccountPage }                        from "./controller/account.js?v=20261236";
+import { initOrdersPage }                         from "./controller/orders.js?v=20261236";
+import { applyShopTheme } from "./controller/theme.js?v=20261236";
+import { initWishlistPage, loadSocialState, isFollowing, toggleFollow, paintFollowButton } from "./controller/wishlist.js?v=20261236";
+import { initAboutPage, initHelpPage }            from "./controller/pages.js?v=20261236";
+import { initEasyMode } from "./easy-mode.js?v=20261236";
+import { initNotifications, initMobileMenu, initMobileBottomNav } from "./controller/navkit.js?v=20261236";
 
 // ─── Utilities ───────────────────────────────────────────────────────────────
 const $  = (sel, ctx = document) => ctx.querySelector(sel);
@@ -131,18 +132,20 @@ function initNavbarSession() {
 // Metode dipilih dulu, baru dibayar — sebelumnya satu klik di metode langsung
 // membuat pesanan dan klik ganda bisa membuat pesanan dobel.
 document.addEventListener('click', async (e) => {
-  const btn = e.target.closest('#pay-now-btn');
+  const btn = e.target.closest('#pay-now-btn, #pay-later-btn');
   if (!btn || btn.disabled) return;
   const picked = document.querySelector('input[name="pay-method"]:checked');
   if (!picked) { showAlert('Pilih metode pembayaran dulu.', 'error'); return; }
   if (typeof window.snapProcess !== 'function') return;
   const label = btn.textContent;
-  btn.disabled = true;
+  const buttons = document.querySelectorAll('#pay-now-btn, #pay-later-btn');
+  if ([...buttons].some(b => b.disabled)) return;
+  buttons.forEach(b => { b.disabled = true; });
   btn.textContent = 'Memproses…';
   try {
-    await window.snapProcess(picked.value);
+    await window.snapProcess(picked.value, { later: btn.id === 'pay-later-btn' });
   } finally {
-    btn.disabled = false;
+    buttons.forEach(b => { b.disabled = false; });
     btn.textContent = label;
   }
 });
@@ -393,6 +396,7 @@ function initCartLink() {
 
 // ─── Route init ───────────────────────────────────────────────────────────────
 function initApp() {
+  initEasyMode();
   const path = window.location.pathname;
   const isPage = (page) => path.endsWith(page) || path.endsWith(page.replace('.html', ''));
 
@@ -401,6 +405,7 @@ function initApp() {
   // Dock chat real-time (pembeli, penjual & admin) di semua halaman kecuali login
   if (!isPage('login.html')) initChatDock();
   initMobileMenu();
+  initMobileBottomNav();
   initNotifications();
   initOpenShopLinks();
   // Header lengkap (kategori, pencarian, keranjang) juga ada di halaman Tentang & Bantuan

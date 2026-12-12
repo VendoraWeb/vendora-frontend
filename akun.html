@@ -12,9 +12,11 @@
   <link rel="apple-touch-icon" href="logo.png?v=102">
   <meta name="theme-color" content="#0E0E0D">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261221">
-  <link rel="stylesheet" href="css/theme.css?v=20261230">
-  <link rel="stylesheet" href="css/account.css?v=20261221">
+  <link rel="stylesheet" href="css/style.css?v=20261235">
+  <link rel="stylesheet" href="css/theme.css?v=20261235">
+  <link rel="stylesheet" href="css/account.css?v=20261235">
+  <link rel="stylesheet" href="css/address.css?v=20261235">
+  <script>try{if(localStorage.getItem('vendora_mode_mudah')==='1')document.documentElement.classList.add('mode-mudah')}catch(e){}</script>
 </head>
 <body class="account-page">
 
@@ -147,20 +149,12 @@
 
         <!-- ALAMAT -->
         <section class="acc-panel" id="panel-alamat" aria-labelledby="address-title" hidden>
-          <div class="acc-card">
+          <div class="acc-card ab-card-host">
             <div class="acc-card-head">
               <h2 id="address-title">Alamat pengiriman</h2>
-              <p id="address-desc">Alamat utama untuk pesananmu. Otomatis terisi saat checkout.</p>
+              <p id="address-desc">Simpan sampai 5 alamat. Alamat utama otomatis terpilih saat checkout.</p>
             </div>
-            <div class="acc-fields">
-              <div class="form-group">
-                <label for="acc-address">Alamat lengkap</label>
-                <textarea id="acc-address" class="form-control" rows="4" placeholder="Jalan, nomor rumah, RT/RW, kecamatan, kota, kode pos" autocomplete="street-address"></textarea>
-              </div>
-            </div>
-            <div class="acc-card-foot">
-              <button type="button" class="btn-ink" data-save>Simpan alamat</button>
-            </div>
+            <div class="ab-book" id="address-book"></div>
           </div>
         </section>
 
@@ -226,6 +220,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/main.js?v=20261230"></script>
+  <script type="module" src="js/main.js?v=20261235"></script>
 </body>
 </html>

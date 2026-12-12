@@ -496,43 +496,26 @@
 }
 @media (max-width: 992px) {
   .console { flex-direction: column; }
-  /* Baris 1: logo + ikon akun/keluar. Baris 2: menu geser selebar layar. */
+  /* HP & Tablet: header 1 baris bersih (logo + ikon akun/keluar); menu utama pindah ke Bottom Navigation Bar */
   .console-sidebar {
     position: sticky;
     top: 0;
     inset: auto;
     width: 100%;
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 0 8px;
-    padding: 10px 16px 0;
+    gap: 8px;
+    padding: 8px 16px;
     background: rgba(255,255,255,0.96);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-right: none;
     border-bottom: 1px solid var(--line);
   }
-  .console-logo { margin: 0; padding: 0; height: 44px; }
+  .console-logo { margin: 0; padding: 0; height: 42px; }
   .console-logo small { margin-left: 2px; }
-  .console-menu {
-    order: 3;
-    flex: 1 0 100%;
-    flex-direction: row;
-    overflow-x: auto;
-    scrollbar-width: none;
-    gap: 4px;
-    margin: 4px -16px 0;
-    padding: 4px 16px 10px;
-    /* bayangan pudar di kanan: tanda menu masih bisa digeser */
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
-            mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
-  }
-  .console-menu::-webkit-scrollbar { display: none; }
-  .console-page .sidebar-item { width: auto; height: 36px; padding: 0 14px; font-size: 13.5px; flex-shrink: 0; border-radius: 999px; }
-  .console-page .sidebar-item:not(.active) { background: var(--stage); color: var(--ink); }
-  .console-page .sidebar-item svg { display: none; }
-  .console-page .sidebar-item .nav-badge { margin-left: 2px; }
+  .console-menu { display: none; }
   /* Akun & keluar jadi tombol ikon bulat (teks tetap terbaca pembaca layar) */
   .console-sidebar-foot { flex-direction: row; gap: 6px; padding: 0; border: none; margin-left: auto; }
   .console-foot-link:first-child { display: none; }
@@ -552,7 +535,7 @@
   .console-header-meta { display: flex; gap: 0; }
   .console-header-meta > :not([data-notif-btn]) { display: none; }
   .console-icon-btn { width: 40px; height: 40px; }
-  .console-content { padding: 0 16px 48px; }
+  .console-content { padding: 0 16px calc(92px + env(safe-area-inset-bottom, 0px)); }
   .console-grid--2-1 { grid-template-columns: 1fr; }
   .card { border-radius: 12px; }
   .kpi-grid { gap: 12px; }
@@ -877,3 +860,48 @@
   background: #fff center / cover no-repeat; flex: none;
 }
 .color-row .btn-sm { height: 34px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
+
+/* ── Ruko Siap Pakai: foto, stok, daftar barang ──────────── */
+.photo-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.photo-tile { position: relative; aspect-ratio: 1 / 1; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--stage); }
+.photo-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-main { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 4px; background: var(--ink); color: #fff; font-size: 11px; }
+.photo-del { position: absolute; top: 2px; right: 2px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(20, 24, 31, 0.7); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+.photo-empty { grid-column: 1 / -1; padding: 16px; border: 1px dashed var(--line); border-radius: 6px; font-size: 13px; color: var(--mute); text-align: center; }
+.photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.photo-actions .form-hint { margin: 0; }
+.photo-field .photo-btn { display: inline-flex; align-items: center; height: 40px; margin: 0; cursor: pointer; }
+.photo-btn:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.stepper-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.stepper-slot { flex: 1 1 64px; min-width: 64px; }
+.stepper-slot .form-control { text-align: center; padding-left: 6px; padding-right: 6px; }
+.stepper-btn, .chip-btn { height: 40px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
+.stepper-btn { width: 40px; font-size: 20px; line-height: 1; }
+.stepper-quick { display: inline-flex; gap: 6px; }
+.chip-btn { min-width: 40px; padding: 0 10px; font-size: 13px; }
+.stepper-btn:hover, .chip-btn:hover { border-color: var(--ink); }
+.stock-low { display: inline-block; margin-top: 6px; font-size: 12.5px; font-weight: 600; color: var(--saffron-dark); }
+.stock-low[hidden] { display: none; }
+.v-modal--wide { max-width: 1040px; }
+.rs-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px; margin-top: 16px; align-items: start; }
+.rs-group { margin: 0 0 16px; padding: 0; border: 0; min-width: 0; }
+.rs-group legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; }
+.rs-item { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; cursor: pointer; }
+.rs-item input { width: 18px; height: 18px; flex: none; }
+.rs-item .sub, .rs-row-head .sub { font-size: 12.5px; color: var(--mute); }
+.rs-item.is-done { opacity: 0.55; cursor: default; }
+.rs-item.is-done::after { content: "Tersimpan"; margin-left: auto; font-size: 12px; }
+.rs-side-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; font-size: 13px; color: var(--mute); }
+.rs-row { display: grid; gap: 12px; margin-bottom: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
+.rs-row > label, .rs-grid > label { display: grid; gap: 6px; align-content: start; font-size: 13px; font-weight: 500; }
+.rs-row-head { display: flex; align-items: baseline; gap: 8px; }
+.rs-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.rs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rs-row-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.rs-status { font-size: 13px; color: var(--status-bad); }
+@media (max-width: 760px) {
+  .rs-layout, .rs-grid { grid-template-columns: 1fr; }
+  .rs-pick { max-height: 300px; overflow-y: auto; border-bottom: 1px solid var(--line); }
+}
+.data-table .order-say-sub { min-width: 180px; max-width: 260px; white-space: normal; font-size: 12.5px; line-height: 1.4; }
+@media (max-width: 900px) { .data-table .order-say-sub { min-width: 0; } }

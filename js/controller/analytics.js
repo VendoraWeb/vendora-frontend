@@ -2,8 +2,8 @@
 // Satu seri per grafik (omzet / pesanan / kunjungan dipilih lewat tombol), satu sumbu,
 // satu warna merek, tooltip saat hover & fokus, dan tampilan tabel sebagai alternatif.
 // Tanpa library grafik: SVG dibangun dari angka yang sudah dihitung server.
-import { BASE_URL } from "../config/api.js?v=20261221";
-import { esc, fmtRp } from "../ui.js?v=20261221";
+import { BASE_URL } from "../config/api.js?v=20261235";
+import { esc, fmtRp } from "../ui.js?v=20261235";
 
 const $id = (id) => document.getElementById(id);
 const fmtNum = (n) => Number(n || 0).toLocaleString('id-ID');
@@ -105,8 +105,9 @@ function renderChart() {
     tip.hidden = false;
     const svgRect = box.querySelector('svg').getBoundingClientRect();
     const boxRect = box.getBoundingClientRect();
-    const cx = (L + slot * i + slot / 2) / W * svgRect.width + (svgRect.left - boxRect.left);
-    const left = Math.min(Math.max(cx, tip.offsetWidth / 2 + 4), boxRect.width - tip.offsetWidth / 2 - 4);
+    const z = box.currentCSSZoom || 1; // Mode Mudah
+    const cx = ((L + slot * i + slot / 2) / W * svgRect.width + (svgRect.left - boxRect.left)) / z;
+    const left = Math.min(Math.max(cx, tip.offsetWidth / 2 + 4), boxRect.width / z - tip.offsetWidth / 2 - 4);
     tip.style.left = `${left}px`;
   };
   const hide = () => { tip.hidden = true; box.querySelectorAll('.an-col.is-active').forEach(x => x.classList.remove('is-active')); };

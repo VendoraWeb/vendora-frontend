@@ -1,6 +1,8 @@
-import { BASE_URL, getActiveSession } from "../config/api.js?v=20261221";
-import { esc } from "../ui.js?v=20261221";
-import { loadCatalogProducts, freeShipOf } from "./product.js?v=20261221";
+import { savePayTokens } from "../pay-later.js?v=20261235";
+import { BASE_URL, getActiveSession, setActiveSession } from "../config/api.js?v=20261235";
+import { esc } from "../ui.js?v=20261235";
+import { loadCatalogProducts, freeShipOf } from "./product.js?v=20261235";
+import { mountCheckoutAddress } from "./address.js?v=20261235";
 
 // ─── Alert helper ──────────────────────────────────────────────────────────
 function showAlert(message, type) {
@@ -348,18 +350,17 @@ export async function executeCheckout() {
   const totalAmount = selectedCart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
   const snapModal = document.getElementById('snap-modal');
   const snapAmountDisplay = document.getElementById('snap-amount-display');
-  const nameInput = document.getElementById('checkout-recipient-name');
-  const addressInput = document.getElementById('checkout-address-input');
   
   if (snapModal && snapAmountDisplay) {
     snapAmountDisplay.textContent = 'Rp ' + totalAmount.toLocaleString('id-ID');
     
-    if (nameInput) {
-      nameInput.value = session.user.name || session.user.email || 'Pembeli';
-    }
-    if (addressInput) {
-      addressInput.value = session.user.address || '';
-    }
+    const addressPicker = mountCheckoutAddress(document.getElementById('checkout-address'), {
+      user: session.user,
+      onChange: (address) => {
+        const s = getActiveSession();
+        if (s) { s.user = { ...s.user, address }; setActiveSession(s); }
+      },
+    });
 
     // Ringkasan barang yang dipilih
     const itemsEl = document.getElementById('checkout-items');
@@ -485,13 +486,11 @@ export async function executeCheckout() {
     refreshGrandTotal();
     
     // Define global snapProcess callback for cart checkout
-    window.snapProcess = async (method) => {
-      const recName = nameInput ? nameInput.value.trim() : '';
-      const recAddr = addressInput ? addressInput.value.trim() : '';
+    window.snapProcess = async (method, { later = false } = {}) => {
       const chosenCourier = courierSelect ? courierSelect.value : 'JNE';
-      if (!recName || !recAddr) {
-        showAlert('Lengkapi nama penerima dan alamat pengiriman dulu.', 'error');
-        (recName ? addressInput : nameInput)?.focus();
+      const shipTo = await addressPicker.resolve();
+      if (!shipTo) {
+        showAlert('Lengkapi alamat pengiriman dulu.', 'error');
         return;
       }
       const payloadItems = selectedCart.map(item => ({
@@ -507,11 +506,11 @@ export async function executeCheckout() {
           method:  'POST',
           headers: { 'Content-Type': 'application/json' },
           body:    JSON.stringify({
-            recipient_name: recName,
-            shipping_address: recAddr,
+            ...shipTo,
             courier_code: chosenCourier,
             payment_method: method || 'QRIS',
             items: payloadItems,
+            ...(later ? { wait_payment: true } : {}),
             vouchers: Object.fromEntries(Object.entries(applied).map(([shopId, v]) => [shopId, v.code])),
           })
         });
@@ -520,7 +519,10 @@ export async function executeCheckout() {
         if (data.status === 201) {
           const methodName = method === 'QRIS' ? 'GoPay/OVO/Dana' : method === 'VA_BCA' ? 'BCA Virtual Account' : method === 'CARD' ? 'Kartu Kredit' : 'Indomaret/Alfamart';
           const n = (data.data && data.data.count) || 1;
-          showAlert(`Pembayaran via ${methodName} berhasil. ${n > 1 ? `${n} pesanan (dipisah per toko)` : 'Pesanan'} diteruskan ke penjual; dana ditahan Vendora sampai paket kamu terima.`, 'success');
+          if (later) {
+            savePayTokens(data.data && data.data.transactions);
+            showAlert(`${n > 1 ? `${n} pesanan (dipisah per toko)` : 'Pesanan'} dibuat. Bayar dalam 15 menit lewat halaman Pesanan saya.`, 'success');
+          } else showAlert(`Pembayaran via ${methodName} berhasil. ${n > 1 ? `${n} pesanan (dipisah per toko)` : 'Pesanan'} diteruskan ke penjual; dana ditahan Vendora sampai paket kamu terima.`, 'success');
           snapModal.classList.remove('active');
           cart = cart.filter(item => !item.selected);
           saveCart(); updateCartUI(); loadCatalogProducts();

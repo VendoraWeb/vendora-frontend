@@ -4,8 +4,8 @@
 //   2. Ruang Sengketa 3 Pihak (pembeli + penjual + admin, terkunci sebagai bukti)
 //   3. DM Pembeli <-> Penjual (teks, foto, reply, edit, hapus lunak, status online)
 // Jika server WebSocket tidak terjangkau, otomatis fallback ke polling REST 2 detik.
-import { BASE_URL, CHAT_WS_URL, getActiveSession, authHeaders } from "../config/api.js?v=20261230";
-import { esc } from "../ui.js?v=20261221";
+import { BASE_URL, CHAT_WS_URL, getActiveSession, authHeaders } from "../config/api.js?v=20261235";
+import { esc } from "../ui.js?v=20261235";
 
 const POLL_THREAD = 2000;
 const POLL_LIST = 5000;
@@ -757,8 +757,9 @@ function createThread(root, conv, wsMgr, { onActivity, onComposeMode } = {}) {
     const rect = root.getBoundingClientRect();
     const mw = ctxMenu.offsetWidth || 176;
     const mh = ctxMenu.offsetHeight || 120;
-    const left = Math.max(10, Math.min(clientX - rect.left, rect.width - mw - 10));
-    const top = Math.max(52, Math.min(clientY - rect.top, rect.height - mh - 68));
+    const z = root.currentCSSZoom || 1; // Mode Mudah
+    const left = Math.max(10, Math.min((clientX - rect.left) / z, rect.width / z - mw - 10));
+    const top = Math.max(52, Math.min((clientY - rect.top) / z, rect.height / z - mh - 68));
     ctxMenu.style.left = `${left}px`;
     ctxMenu.style.top = `${top}px`;
   }

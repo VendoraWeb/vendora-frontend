@@ -1,7 +1,7 @@
 // ─── Navigasi bersama: notifikasi (lonceng) & menu HP ────────────────────────
-import { BASE_URL, getActiveSession, logout } from "../config/api.js?v=20261221";
-import { esc } from "../ui.js?v=20261221";
-import { CATEGORIES } from "../categories.js?v=20261221";
+import { BASE_URL, getActiveSession, logout } from "../config/api.js?v=20261235";
+import { esc } from "../ui.js?v=20261235";
+import { CATEGORIES } from "../categories.js?v=20261235";
 
 const SEEN_KEY = 'vendora_notif_seen';
 const POLL_MS = 60000;
@@ -83,10 +83,12 @@ export function initNotifications() {
 
   const position = () => {
     const r = btn.getBoundingClientRect();
-    const w = Math.min(380, window.innerWidth - 24);
+    const z = btn.currentCSSZoom || 1; // Mode Mudah memperbesar halaman dengan CSS zoom
+    const vw = window.innerWidth / z;
+    const w = Math.min(380, vw - 24);
     panel.style.width = `${w}px`;
-    panel.style.top = `${r.bottom + 10}px`;
-    panel.style.left = `${Math.max(12, Math.min(r.right - w, window.innerWidth - w - 12))}px`;
+    panel.style.top = `${r.bottom / z + 10}px`;
+    panel.style.left = `${Math.max(12, Math.min(r.right / z - w, vw - w - 12))}px`;
   };
 
   const render = () => {
@@ -196,6 +198,8 @@ export function initMobileMenu() {
               ${c.subs.map(sub => `<a href="index.html?cat=${encodeURIComponent(`sub:${c.key}|${sub}`)}">${esc(sub)}</a>`).join('')}
             </details>`).join('')}
         </div>
+        <p class="mnav-label">Tampilan</p>
+        <div class="mnav-easy-slot" data-mnav-easy-slot></div>
         <p class="mnav-label">Bantuan</p>
         <div class="mnav-group">
           <a href="bantuan.html">Pusat bantuan</a>
@@ -209,6 +213,10 @@ export function initMobileMenu() {
       </div>
     </nav>`;
   document.body.appendChild(drawer);
+  const easySlot = drawer.querySelector('[data-mnav-easy-slot]');
+  if (easySlot) {
+    document.dispatchEvent(new CustomEvent('vendora:easy-mount', { detail: { slot: easySlot, extraClass: 'easy-toggle--drawer' } }));
+  }
 
   const open = () => {
     drawer.hidden = false;
@@ -228,4 +236,254 @@ export function initMobileMenu() {
   drawer.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.hidden) close(); });
   drawer.querySelector('[data-logout]')?.addEventListener('click', async () => { await logout(); location.href = 'index.html'; });
+}
+
+// ─── Bottom Navigation Bar Khusus HP (Storefront, Penjual, Admin) ────────────
+const BNAV_ICON = {
+  home: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5"/></svg>',
+  orders: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>',
+  wish: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>',
+  chat: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.9-.9L3 20.5l1.4-4.6A8.4 8.4 0 0 1 3 11.5a8.5 8.5 0 0 1 9-8.4 8.5 8.5 0 0 1 9 8.4z"/></svg>',
+  user: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+  shop: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0z"/><path d="M5 13v8h14v-8"/></svg>',
+  dash: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
+  box: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
+  tx: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+  warn: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  more: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  shield: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+};
+
+function openChatFromBottomNav() {
+  const fab = document.querySelector('.cdock-fab');
+  if (fab) { fab.click(); return; }
+  if (window.openCommunityChat) { window.openCommunityChat(); return; }
+  window.location.href = 'login.html';
+}
+
+function mirrorBadge(srcSelector, targetEl) {
+  if (!targetEl) return;
+  const sync = () => {
+    const src = document.querySelector(srcSelector);
+    const raw = src ? String(src.textContent || '').trim() : '';
+    const hidden = !src || src.hidden || src.style.display === 'none' || !raw || raw === '0';
+    targetEl.hidden = hidden;
+    targetEl.textContent = hidden ? '' : raw;
+  };
+  sync();
+  const obs = new MutationObserver(sync);
+  const attach = () => {
+    const src = document.querySelector(srcSelector);
+    if (src) obs.observe(src, { childList: true, characterData: true, attributes: true, subtree: true });
+    sync();
+  };
+  attach();
+  setTimeout(attach, 900);
+}
+
+/**
+ * Memasang Bottom Navigation Bar bersih khusus layar HP (desktop tetap memakai navbar/sidebar asli).
+ */
+export function initMobileBottomNav() {
+  if (document.querySelector('.mbnav')) return;
+  const path = window.location.pathname;
+  const isPage = (p) => path.endsWith(p) || path.endsWith(p.replace('.html', ''));
+  if (isPage('login.html')) return;
+
+  const isConsole = document.body.classList.contains('console-page');
+  if (isConsole) {
+    initConsoleBottomNav(isPage('admin.html') ? 'admin' : 'seller');
+  } else {
+    initStorefrontBottomNav(path, isPage);
+  }
+}
+
+function initStorefrontBottomNav(path, isPage) {
+  const session = getActiveSession();
+  const u = session && session.user;
+  const isHome = isPage('index.html') || path === '/' || path.endsWith('/');
+
+  let tabs;
+  if (u && u.role === 'admin') {
+    tabs = [
+      { key: 'home', label: 'Beranda', href: 'index.html', icon: BNAV_ICON.home, active: isHome },
+      { key: 'admin', label: 'Admin', href: 'admin.html', icon: BNAV_ICON.shield, active: false },
+      { key: 'chat', label: 'Chat', action: 'chat', icon: BNAV_ICON.chat, badge: true },
+      { key: 'akun', label: 'Akun', href: 'akun.html', icon: BNAV_ICON.user, active: isPage('akun.html') },
+    ];
+  } else if (u && u.role === 'seller') {
+    tabs = [
+      { key: 'home', label: 'Beranda', href: 'index.html', icon: BNAV_ICON.home, active: isHome },
+      { key: 'toko', label: 'Toko', href: 'seller.html', icon: BNAV_ICON.shop, active: false },
+      { key: 'pesanan', label: 'Pesanan', href: 'pesanan.html', icon: BNAV_ICON.orders, active: isPage('pesanan.html') },
+      { key: 'chat', label: 'Chat', action: 'chat', icon: BNAV_ICON.chat, badge: true },
+      { key: 'akun', label: 'Akun', href: 'akun.html', icon: BNAV_ICON.user, active: isPage('akun.html') },
+    ];
+  } else {
+    tabs = [
+      { key: 'home', label: 'Beranda', href: 'index.html', icon: BNAV_ICON.home, active: isHome },
+      { key: 'pesanan', label: 'Pesanan', href: 'pesanan.html', icon: BNAV_ICON.orders, active: isPage('pesanan.html') },
+      { key: 'wishlist', label: 'Wishlist', href: 'wishlist.html', icon: BNAV_ICON.wish, active: isPage('wishlist.html') },
+      { key: 'chat', label: 'Chat', action: 'chat', icon: BNAV_ICON.chat, badge: Boolean(u) },
+      { key: 'akun', label: u ? 'Akun' : 'Masuk', href: u ? 'akun.html' : 'login.html', icon: BNAV_ICON.user, active: isPage('akun.html') },
+    ];
+  }
+
+  const nav = document.createElement('nav');
+  nav.className = 'mbnav mbnav--store';
+  nav.setAttribute('aria-label', 'Navigasi utama HP');
+  nav.innerHTML = tabs.map((t) => {
+    const badgeHTML = t.badge ? '<span class="mbnav-badge" data-mbnav-chat-badge hidden></span>' : '';
+    const inner = `<span class="mbnav-ico" aria-hidden="true">${t.icon}${badgeHTML}</span><span class="mbnav-lbl">${esc(t.label)}</span>`;
+    if (t.action === 'chat') {
+      return `<button type="button" class="mbnav-item" data-mbnav-chat>${inner}</button>`;
+    }
+    return `<a href="${t.href}" class="mbnav-item${t.active ? ' is-active' : ''}"${t.active ? ' aria-current="page"' : ''}>${inner}</a>`;
+  }).join('');
+
+  document.body.appendChild(nav);
+  document.body.classList.add('has-mbnav');
+  nav.querySelector('[data-mbnav-chat]')?.addEventListener('click', openChatFromBottomNav);
+  mirrorBadge('.cdock-badge', nav.querySelector('[data-mbnav-chat-badge]'));
+}
+
+function initConsoleBottomNav(kind) {
+  const menu = document.querySelector('.console-menu');
+  if (!menu) return;
+
+  const primary = kind === 'admin'
+    ? [
+        { id: 'menu-dashboard', label: 'Dashboard', icon: BNAV_ICON.dash },
+        { id: 'menu-verifikasi', label: 'Ruko', icon: BNAV_ICON.shop },
+        { id: 'menu-transaksi', label: 'Transaksi', icon: BNAV_ICON.tx },
+        { id: 'menu-komplain', label: 'Komplain', icon: BNAV_ICON.warn, badgeSel: '#sidebar-disputes-badge' },
+      ]
+    : [
+        { id: 'menu-dashboard', label: 'Dashboard', icon: BNAV_ICON.dash },
+        { id: 'menu-produk', label: 'Produk', icon: BNAV_ICON.box },
+        { id: 'menu-pesanan', label: 'Pesanan', icon: BNAV_ICON.orders, badgeSel: '#nav-pending-badge' },
+        { id: 'menu-ruko', label: 'Ruko', icon: BNAV_ICON.shop },
+      ];
+
+  const extraIds = kind === 'admin'
+    ? ['menu-user', 'menu-moderasi']
+    : ['menu-voucher', 'menu-analitik', 'menu-tampilan'];
+
+  const nav = document.createElement('nav');
+  nav.className = 'mbnav mbnav--console';
+  nav.setAttribute('aria-label', kind === 'admin' ? 'Navigasi admin HP' : 'Navigasi penjual HP');
+  nav.innerHTML = [
+    ...primary.map((p) => `
+      <button type="button" class="mbnav-item" data-target-menu="${esc(p.id)}">
+        <span class="mbnav-ico" aria-hidden="true">${p.icon}${p.badgeSel ? `<span class="mbnav-badge" data-badge-for="${esc(p.id)}" hidden></span>` : ''}</span>
+        <span class="mbnav-lbl">${esc(p.label)}</span>
+      </button>`),
+    `<button type="button" class="mbnav-item" data-mbnav-more aria-expanded="false">
+      <span class="mbnav-ico" aria-hidden="true">${BNAV_ICON.more}<span class="mbnav-badge" data-badge-more hidden></span></span>
+      <span class="mbnav-lbl">Lainnya</span>
+    </button>`,
+  ].join('');
+
+  // Bottom sheet untuk menu lanjutan, Chat & Forum, dan Mode Mudah
+  const sheet = document.createElement('div');
+  sheet.className = 'mbnav-sheet';
+  sheet.hidden = true;
+  const extraButtonsHTML = extraIds.map((id) => {
+    const src = document.getElementById(id);
+    if (!src) return '';
+    const text = src.querySelector('.item-text')?.textContent?.trim() || src.textContent.trim();
+    const svg = src.querySelector('svg')?.outerHTML || '';
+    return `<button type="button" class="mbnav-sheet-item" data-sheet-menu="${esc(id)}">${svg}<span>${esc(text)}</span></button>`;
+  }).join('');
+
+  sheet.innerHTML = `
+    <div class="mbnav-sheet-backdrop" data-close-sheet></div>
+    <div class="mbnav-sheet-panel" role="dialog" aria-modal="true" aria-label="Menu lainnya">
+      <div class="mbnav-sheet-head">
+        <b>Menu lainnya</b>
+        <button type="button" class="mnav-close" data-close-sheet aria-label="Tutup">&times;</button>
+      </div>
+      <div class="mbnav-sheet-list">
+        ${extraButtonsHTML}
+        <button type="button" class="mbnav-sheet-item" data-sheet-chat>
+          ${BNAV_ICON.chat}<span>Chat &amp; Forum</span><span class="mbnav-sheet-badge" data-sheet-chat-badge hidden></span>
+        </button>
+        <a href="index.html" class="mbnav-sheet-item">
+          ${BNAV_ICON.home}<span>Lihat katalog</span>
+        </a>
+      </div>
+      <div class="mbnav-sheet-easy" data-sheet-easy-slot></div>
+    </div>`;
+
+  document.body.appendChild(nav);
+  document.body.appendChild(sheet);
+  document.body.classList.add('has-mbnav');
+
+  const easySlot = sheet.querySelector('[data-sheet-easy-slot]');
+  if (easySlot) {
+    document.dispatchEvent(new CustomEvent('vendora:easy-mount', { detail: { slot: easySlot, extraClass: 'easy-toggle--drawer' } }));
+  }
+
+  const moreBtn = nav.querySelector('[data-mbnav-more]');
+  const openSheet = () => {
+    sheet.hidden = false;
+    requestAnimationFrame(() => sheet.classList.add('is-open'));
+    moreBtn?.setAttribute('aria-expanded', 'true');
+  };
+  const closeSheet = () => {
+    sheet.classList.remove('is-open');
+    moreBtn?.setAttribute('aria-expanded', 'false');
+    setTimeout(() => { sheet.hidden = true; }, 220);
+  };
+
+  moreBtn?.addEventListener('click', () => (sheet.hidden ? openSheet() : closeSheet()));
+  sheet.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close-sheet]')) { closeSheet(); return; }
+    const mBtn = e.target.closest('[data-sheet-menu]');
+    if (mBtn) {
+      closeSheet();
+      document.getElementById(mBtn.dataset.sheetMenu)?.click();
+      return;
+    }
+    if (e.target.closest('[data-sheet-chat]')) {
+      closeSheet();
+      openChatFromBottomNav();
+    }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
+
+  nav.querySelectorAll('[data-target-menu]').forEach((b) => {
+    b.addEventListener('click', () => {
+      if (!sheet.hidden) closeSheet();
+      document.getElementById(b.dataset.targetMenu)?.click();
+    });
+  });
+
+  // Sinkronkan tab aktif & visibilitas item (mis. saat Mode Mudah menyembunyikan Analitik/Tampilan)
+  const syncActive = () => {
+    const active = menu.querySelector('.sidebar-item.active');
+    const activeId = active ? active.id : '';
+    let matchedPrimary = false;
+    nav.querySelectorAll('[data-target-menu]').forEach((b) => {
+      const on = b.dataset.targetMenu === activeId;
+      b.classList.toggle('is-active', on);
+      if (on) matchedPrimary = true;
+    });
+    moreBtn?.classList.toggle('is-active', !matchedPrimary && extraIds.includes(activeId));
+    sheet.querySelectorAll('[data-sheet-menu]').forEach((b) => {
+      const src = document.getElementById(b.dataset.sheetMenu);
+      b.classList.toggle('is-active', b.dataset.sheetMenu === activeId);
+      b.hidden = !src || getComputedStyle(src).display === 'none';
+    });
+  };
+  syncActive();
+  new MutationObserver(syncActive).observe(menu, { attributes: true, subtree: true, attributeFilter: ['class', 'style'] });
+  window.addEventListener('resize', syncActive);
+
+  // Sinkronkan angka lencana pesanan / komplain / chat
+  primary.forEach((p) => {
+    if (p.badgeSel) mirrorBadge(p.badgeSel, nav.querySelector(`[data-badge-for="${p.id}"]`));
+  });
+  mirrorBadge('.cdock-badge', sheet.querySelector('[data-sheet-chat-badge]'));
+  mirrorBadge(kind === 'admin' ? '#sidebar-reports-badge' : '.cdock-badge', nav.querySelector('[data-badge-more]'));
 }

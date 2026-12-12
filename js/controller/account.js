@@ -1,6 +1,7 @@
 // ─── Halaman Pengaturan Akun (akun.html) ─────────────────────────────────────
-import { BASE_URL, getActiveSession, setActiveSession, logout } from "../config/api.js?v=20261221";
-import { fmtDate } from "../ui.js?v=20261221";
+import { BASE_URL, getActiveSession, setActiveSession, logout } from "../config/api.js?v=20261235";
+import { fmtDate } from "../ui.js?v=20261235";
+import { mountAddressBook } from "./address.js?v=20261235";
 
 const $ = (id) => document.getElementById(id);
 const ROLE_LABEL = { buyer: 'Pembeli', seller: 'Penjual', admin: 'Admin' };
@@ -71,7 +72,7 @@ export async function initAccountPage() {
   // Label alamat untuk penjual
   if (user.role === 'seller') {
     $('address-title').textContent = 'Alamat toko';
-    $('address-desc').textContent = 'Lokasi ruko atau gudang. Ditampilkan ke pembeli sebagai "Dikirim dari" dan dipakai sebagai alamat pengiriman saat kamu berbelanja.';
+    $('address-desc').textContent = 'Alamat utama menjadi lokasi tokomu. Pembeli hanya melihat kota dan provinsinya di "Dikirim dari".';
     $('acc-phone-hint').textContent = 'Kontak toko untuk pembeli dan admin.';
   }
 
@@ -114,7 +115,7 @@ export async function initAccountPage() {
       { label: 'Foto profil', done: !!user.avatar, href: '#profil', focus: 'acc-avatar-input' },
       { label: 'Nomor WhatsApp', done: !!user.phone, href: '#profil', focus: 'acc-phone' },
     ];
-    if (user.role !== 'admin') items.push({ label: user.role === 'seller' ? 'Alamat toko' : 'Alamat pengiriman', done: !!user.address, href: '#alamat', focus: 'acc-address' });
+    if (user.role !== 'admin') items.push({ label: user.role === 'seller' ? 'Alamat toko' : 'Alamat pengiriman', done: !!user.address, href: '#alamat', focus: 'acc-address-add' });
     const done = items.filter(i => i.done).length;
     $('acc-complete-count').textContent = done === items.length ? 'Lengkap' : `${done} dari ${items.length}`;
     $('acc-complete-fill').style.width = `${Math.round((done / items.length) * 100)}%`;
@@ -162,22 +163,33 @@ export async function initAccountPage() {
   $('acc-name').value = user.name || '';
   $('acc-email').value = user.email || '';
   $('acc-phone').value = user.phone || '';
-  if ($('acc-address')) $('acc-address').value = user.address || '';
   let avatar = user.avatar || '';
   fillSummary();
 
-  // Simpan — backend menimpa email, phone, address, avatar sekaligus,
+  // Buku alamat menyimpan sendiri ke /user/addresses, terpisah dari tombol "Simpan profil"
+  if ($('address-book')) {
+    mountAddressBook($('address-book'), {
+      user,
+      onChange: (address) => {
+        user.address = address;
+        const s = getActiveSession();
+        if (s) { s.user = { ...s.user, address }; setActiveSession(s); }
+        renderCompleteness();
+      },
+    });
+  }
+
+  // Simpan — backend menimpa email, phone, avatar sekaligus,
   // jadi selalu kirim semuanya dari isi form saat ini.
-  const currentAddress = () => ($('acc-address') ? $('acc-address').value.trim() : (user.address || ''));
   const snapshot = () => JSON.stringify([
-    $('acc-name').value.trim(), $('acc-email').value.trim(), $('acc-phone').value.trim(), currentAddress(), avatar
+    $('acc-name').value.trim(), $('acc-email').value.trim(), $('acc-phone').value.trim(), avatar
   ]);
   let saved = snapshot();
   const refreshDirty = () => {
     const dirty = snapshot() !== saved;
     document.querySelectorAll('[data-save]').forEach(b => { b.disabled = !dirty; });
   };
-  ['acc-name', 'acc-email', 'acc-phone', 'acc-address'].forEach(id => {
+  ['acc-name', 'acc-email', 'acc-phone'].forEach(id => {
     const el = $(id);
     if (el) el.addEventListener('input', refreshDirty);
   });
@@ -187,7 +199,6 @@ export async function initAccountPage() {
     const name = $('acc-name').value.replace(/\s+/g, ' ').trim();
     const email = $('acc-email').value.trim();
     const phone = $('acc-phone').value.trim();
-    const address = currentAddress();
     if (name.length < 2) {
       toast('Nama minimal 2 huruf.', 'error'); $('acc-name').focus(); return;
     }
@@ -204,13 +215,13 @@ export async function initAccountPage() {
       const res = await fetch(`${BASE_URL}/user/profile`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: user.id, name, email, phone, address, avatar })
+        body: JSON.stringify({ user_id: user.id, name, email, phone, avatar })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || data.message || 'Gagal menyimpan');
-      user = { ...user, name, email, phone, address, avatar };
+      Object.assign(user, { name, email, phone, avatar });
       const s = getActiveSession();
-      if (s) { s.user = { ...s.user, name, email, phone, address, avatar }; setActiveSession(s); }
+      if (s) { s.user = { ...s.user, name, email, phone, avatar }; setActiveSession(s); }
       saved = snapshot();
       fillSummary();
       toast('Perubahan disimpan.', 'success');

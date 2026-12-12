@@ -12,9 +12,10 @@
   <link rel="apple-touch-icon" href="logo.png?v=102">
   <meta name="theme-color" content="#0E0E0D">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261221">
-  <link rel="stylesheet" href="css/theme.css?v=20261230">
-  <link rel="stylesheet" href="css/console.css?v=20261228">
+  <link rel="stylesheet" href="css/style.css?v=20261235">
+  <link rel="stylesheet" href="css/theme.css?v=20261235">
+  <link rel="stylesheet" href="css/console.css?v=20261235">
+  <script>try{if(localStorage.getItem('vendora_mode_mudah')==='1')document.documentElement.classList.add('mode-mudah')}catch(e){}</script>
 </head>
 <body class="console-page">
 
@@ -126,6 +127,7 @@
                 <label for="shop-category">Kategori toko</label>
                 <select id="shop-category" class="form-control" required><option value="">Memuat kategori…</option></select>
                 <p class="onboard-trial" id="rent-quota-info" hidden></p>
+                <p class="onboard-trial" id="rent-template-info" hidden></p>
                 <button type="button" class="btn-sm" id="btn-rent-waitlist" hidden>Masuk daftar tunggu</button>
               </div>
 
@@ -303,10 +305,13 @@
                 <h2 class="card-title">Produk saya</h2>
                 <span id="prod-count-badge" class="count-badge"></span>
               </div>
+              <div class="card-head-actions">
+              <button type="button" class="btn-line btn-sm" data-open-ready-shop>Tambah dari daftar siap pakai</button>
               <button type="button" class="btn-ink btn-ink--sm" data-open-add-product>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 Tambah produk
               </button>
+              </div>
             </div>
             <div id="seller-products">
               <div class="table-empty">Memuat produk…</div>
@@ -654,17 +659,9 @@
               <input type="text" id="prod-promo-label" class="form-control" placeholder="mis. Flash Sale / Gajian">
             </div>
             <div class="form-group span-2">
-              <label for="prod-image">Foto produk</label>
-              <div class="img-field">
-                <div>
-                  <div class="img-upload-bar">
-                    <button type="button" class="btn-line btn-sm" data-upload-target="prod-image">Upload dari perangkat</button>
-                    <input type="text" id="prod-image" inputmode="url" class="form-control" placeholder="Atau tempel URL foto (https://…)" data-preview="prod-image-preview">
-                  </div>
-                  <span class="form-hint">Upload langsung JPG/PNG/WEBP (otomatis dikompres) atau tempel URL. Foto 1:1 paling rapi di katalog.</span>
-                </div>
-                <div class="img-preview" id="prod-image-preview" aria-hidden="true"></div>
-              </div>
+              <label id="prod-photos-label">Foto produk <span class="label-opt">(wajib 1–10 foto asli)</span></label>
+              <div id="prod-photos" role="group" aria-labelledby="prod-photos-label"></div>
+              <span class="form-hint">Ambil foto langsung dengan kamera HP atau pilih dari galeri. Foto diperkecil otomatis sebelum diunggah. Foto pertama jadi foto utama.</span>
             </div>
             <div class="form-group span-2">
               <label for="prod-desc">Deskripsi</label>
@@ -712,6 +709,16 @@
   </div>
 
   <!-- ═══ Modal: edit produk ═══ -->
+  <div id="ready-shop-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ready-shop-title">
+    <div class="modal-content v-modal v-modal--wide">
+      <div class="modal-header">
+        <h2 id="ready-shop-title" class="modal-title">Ruko Siap Pakai</h2>
+        <button id="ready-shop-close" type="button" class="modal-close-btn" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body" id="ready-shop-body"></div>
+    </div>
+  </div>
+
   <div id="edit-product-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="edit-product-title">
     <div class="modal-content v-modal">
       <div class="modal-header">
@@ -743,17 +750,9 @@
               <input type="text" id="edit-prod-promo-label" class="form-control" placeholder="mis. Flash Sale">
             </div>
             <div class="form-group span-2">
-              <label for="edit-prod-image">Foto produk</label>
-              <div class="img-field">
-                <div>
-                  <div class="img-upload-bar">
-                    <button type="button" class="btn-line btn-sm" data-upload-target="edit-prod-image">Upload dari perangkat</button>
-                    <input type="text" id="edit-prod-image" inputmode="url" class="form-control" required placeholder="Atau tempel URL foto (https://…)" data-preview="edit-prod-image-preview">
-                  </div>
-                  <span class="form-hint">Upload foto baru dari perangkat atau ubah URL di atas.</span>
-                </div>
-                <div class="img-preview" id="edit-prod-image-preview" aria-hidden="true"></div>
-              </div>
+              <label id="edit-prod-photos-label">Foto produk <span class="label-opt">(wajib 1–10 foto asli)</span></label>
+              <div id="edit-prod-photos" role="group" aria-labelledby="edit-prod-photos-label"></div>
+              <span class="form-hint">Hapus atau tambah foto. Foto pertama jadi foto utama.</span>
             </div>
             <div class="form-group span-2">
               <label for="edit-prod-desc">Deskripsi</label>
@@ -884,6 +883,6 @@
     })();
   </script>
 
-  <script type="module" src="js/main.js?v=20261230"></script>
+  <script type="module" src="js/main.js?v=20261235"></script>
 </body>
 </html>

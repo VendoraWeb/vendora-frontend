@@ -1,8 +1,9 @@
-import { BASE_URL, getActiveSession } from "../config/api.js?v=20261221";
-import { esc } from "../ui.js?v=20261221";
-import { addToCart, updateCartUI, buyNow } from "./transaction.js?v=20261221";
-import { CATEGORIES, CATEGORY_BY_KEY, categoryOf, categoryLabel, matchesSub, SEARCH_SYNONYMS } from "../categories.js?v=20261221";
-import { loadSocialState, heartButtonHTML, toggleWishlist } from "./wishlist.js?v=20261221";
+import { BASE_URL, getActiveSession } from "../config/api.js?v=20261235";
+import { esc } from "../ui.js?v=20261235";
+import { addToCart, updateCartUI, buyNow } from "./transaction.js?v=20261235";
+import { CATEGORIES, CATEGORY_BY_KEY, categoryOf, categoryLabel, matchesSub, SEARCH_SYNONYMS } from "../categories.js?v=20261235";
+import { loadSocialState, heartButtonHTML, toggleWishlist } from "./wishlist.js?v=20261235";
+import { fetchJSONWithTimeout, fetchWithRetry, catalogErrorMessage, DEFAULT_CATALOG_TIMEOUT_MS } from "../catalog-fetch.js?v=20261235";
 
 // ─── Alert helper ──────────────────────────────────────────────────────────
 function showAlert(message, type) {
@@ -305,21 +306,38 @@ function isShopEffectivelyActive(s) {
   return new Date(s.rental_expires).getTime() >= Date.now();
 }
 
+let catalogLoadSeq = 0;
+
 async function fetchCatalog() {
-  const [prodRes, shopRes, soldRes] = await Promise.all([
-    fetch(`${BASE_URL}/products`).then(r => r.json()),
-    fetch(`${BASE_URL}/shops`).then(r => r.json()).catch(() => ({ data: [] })),
-    // Jumlah terjual dihitung server (tanpa data pembeli; pesanan batal tidak dihitung)
-    fetch(`${BASE_URL}/products/sold`).then(r => r.json()).catch(() => ({ data: {} })),
-    // Status hati (wishlist) & toko yang diikuti, hanya bila sudah masuk
+  const timeoutMs = DEFAULT_CATALOG_TIMEOUT_MS;
+  const socialWithCap = Promise.race([
     loadSocialState().catch(() => null),
+    new Promise((resolve) => setTimeout(() => resolve(null), 8000)),
   ]);
+  const [prodRes, shopRes, soldRes] = await Promise.all([
+    fetchWithRetry(
+      () => fetchJSONWithTimeout(`${BASE_URL}/products`, { timeoutMs }),
+      { retries: 1, delayMs: 800 },
+    ),
+    fetchWithRetry(
+      () => fetchJSONWithTimeout(`${BASE_URL}/shops`, { timeoutMs }),
+      { retries: 1, delayMs: 800 },
+    ).catch(() => ({ data: [] })),
+    // Jumlah terjual dihitung server (tanpa data pembeli; pesanan batal tidak dihitung)
+    fetchJSONWithTimeout(`${BASE_URL}/products/sold`, { timeoutMs }).catch(() => ({ data: {} })),
+    // Status hati (wishlist) & toko yang diikuti, hanya bila sudah masuk (dibatasi waktu agar tidak menghambat katalog)
+    socialWithCap,
+  ]);
+
+  if (!prodRes || !Array.isArray(prodRes.data)) {
+    throw Object.assign(new Error('Format daftar produk tidak valid.'), { code: 'non_json' });
+  }
 
   (shopRes.data || []).forEach(s => { shopCache[s.id] = s.name; shopDetailCache[s.id] = s; });
   soldMap = soldRes.data || {};
 
   // Hanya tampilkan produk yang tidak disembunyikan admin dan dari ruko yang aktif (belum jatuh tempo)
-  allProducts = (prodRes.data || [])
+  allProducts = prodRes.data
     .filter(p => {
       if (p.hidden) return false;
       const shop = shopDetailCache[p.shop_id];
@@ -380,6 +398,7 @@ function filterLabel(filter) {
 export async function loadCatalogProducts(filter, shopQuery, { refetch = true } = {}) {
   const grid = document.getElementById('product-list');
   if (!grid) return;
+  const seq = ++catalogLoadSeq;
   if (filter !== undefined) state.filter = filter || 'all';
   if (shopQuery !== undefined) state.shop = shopQuery || null;
 
@@ -393,6 +412,7 @@ export async function loadCatalogProducts(filter, shopQuery, { refetch = true } 
 
   try {
     if (refetch || !allProducts.length) await fetchCatalog();
+    if (seq !== catalogLoadSeq) return;
 
     let products = allProducts;
     if (state.shop) {
@@ -435,12 +455,19 @@ export async function loadCatalogProducts(filter, shopQuery, { refetch = true } 
     grid.innerHTML = products.map(renderCard).join('');
     bindGrid(grid, products);
   } catch (err) {
+    if (seq !== catalogLoadSeq) return;
     console.error('Failed to load products:', err);
+    const msg = catalogErrorMessage(err);
     grid.innerHTML = `
-      <div class="catalog-empty">
-        <h3>Gagal memuat produk</h3>
-        <p>Periksa koneksi lalu muat ulang halaman.</p>
+      <div class="catalog-empty" role="alert">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <h3>${esc(msg.title)}</h3>
+        <p>${esc(msg.body)}</p>
+        <button type="button" class="btn-ink" data-retry-catalog>Coba lagi</button>
       </div>`;
+    grid.querySelector('[data-retry-catalog]')?.addEventListener('click', () => {
+      loadCatalogProducts(state.filter, state.shop, { refetch: true });
+    });
   }
 }
 
@@ -537,7 +564,11 @@ function showProductDetailModal(p, { pickFor = null } = {}) {
     <div class="pd">
       <div class="pd-top">
         <div class="pd-gallery">
-          <div class="pd-main"><img id="p-main-img" src="${esc(images[0])}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'"></div>
+          <div class="pd-main">
+            <div class="pd-track" tabindex="0" aria-label="Foto produk, geser untuk melihat foto lain">${images.map((src, i) => `
+              <img src="${esc(src)}" alt="${esc(p.name)}${images.length > 1 ? ` (foto ${i + 1})` : ''}" ${i ? 'loading="lazy"' : ''} onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">`).join('')}</div>
+            ${images.length > 1 ? `<span class="pd-count" aria-hidden="true">1/${images.length}</span>` : ''}
+          </div>
           ${images.length > 1 ? `<div class="pd-thumbs">${images.map((src, i) => `
             <button type="button" class="pd-thumb ${i === 0 ? 'active' : ''}" data-src="${esc(src)}" aria-label="Foto ${i + 1}"><img src="${esc(src)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
         </div>
@@ -653,12 +684,26 @@ function showProductDetailModal(p, { pickFor = null } = {}) {
     </div>`;
 
   // Galeri
-  const mainImg = body.querySelector('#p-main-img');
+  const track = body.querySelector('.pd-track');
+  const countEl = body.querySelector('.pd-count');
+  const markSlide = (i) => {
+    body.querySelectorAll('.pd-thumb').forEach((x, n) => x.classList.toggle('active', n === i));
+    if (countEl) countEl.textContent = `${Math.min(i + 1, images.length)}/${images.length}`;
+  };
   const setMain = (src) => {
     if (!src) return;
-    mainImg.src = src;
-    body.querySelectorAll('.pd-thumb').forEach(x => x.classList.toggle('active', x.dataset.src === src));
+    let i = images.indexOf(src);
+    if (i < 0) { // foto warna pada produk lama yang belum masuk daftar foto
+      i = images.length;
+      const extra = track.children[i] || track.appendChild(Object.assign(document.createElement('img'), { alt: p.name }));
+      extra.src = src;
+    }
+    track.scrollTo({ left: i * track.clientWidth });
+    markSlide(i);
   };
+  track.addEventListener('scroll', () => {
+    if (track.clientWidth) markSlide(Math.round(track.scrollLeft / track.clientWidth));
+  }, { passive: true });
   body.querySelectorAll('.pd-thumb').forEach(t => t.addEventListener('click', () => setMain(t.dataset.src)));
 
   // Harga mengikuti variasi

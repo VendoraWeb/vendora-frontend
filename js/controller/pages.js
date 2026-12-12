@@ -1,6 +1,6 @@
 // ─── Halaman konten: Tentang kami & Pusat bantuan ───────────────────────────
-import { BASE_URL, getActiveSession } from "../config/api.js?v=20261221";
-import { esc, fmtDateTime } from "../ui.js?v=20261221";
+import { BASE_URL, getActiveSession } from "../config/api.js?v=20261235";
+import { esc, fmtDateTime } from "../ui.js?v=20261235";
 
 const $ = (id) => document.getElementById(id);
 const alertMsg = (msg, type) => window.showAlert && window.showAlert(msg, type);

@@ -12,11 +12,12 @@
   <link rel="apple-touch-icon" href="logo.png?v=102">
   <meta name="theme-color" content="#0E0E0D">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261221">
-  <link rel="stylesheet" href="css/theme.css?v=20261230">
-  <link rel="stylesheet" href="css/account.css?v=20261221">
+  <link rel="stylesheet" href="css/style.css?v=20261235">
+  <link rel="stylesheet" href="css/theme.css?v=20261235">
+  <link rel="stylesheet" href="css/account.css?v=20261235">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>try{if(localStorage.getItem('vendora_mode_mudah')==='1')document.documentElement.classList.add('mode-mudah')}catch(e){}</script>
 </head>
 <body class="account-page">
 
@@ -47,6 +48,7 @@
     <div class="acc-head">
       <h1>Pesanan saya</h1>
       <p>Lacak status pesanan dan lihat riwayat belanjamu.</p>
+      <p class="orders-sim" role="note">Pembayaran di Vendora masih simulasi. Tidak ada uang sungguhan yang ditarik atau dikembalikan.</p>
     </div>
 
     <div class="orders-bar">
@@ -174,6 +176,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=20261230"></script>
+  <script type="module" src="js/main.js?v=20261235"></script>
 </body>
 </html>

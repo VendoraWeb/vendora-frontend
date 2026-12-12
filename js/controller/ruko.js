@@ -1,7 +1,8 @@
 // ─── Sewa ruko (seller.html): paket, sewa baru & perpanjangan ───────────────
-import { BASE_URL, updateSessionUser } from "../config/api.js?v=20261221";
-import { esc, fmtRp, fmtDate } from "../ui.js?v=20261221";
-import { CATEGORIES } from "../categories.js?v=20261221";
+import { BASE_URL, updateSessionUser } from "../config/api.js?v=20261235";
+import { esc, fmtRp, fmtDate } from "../ui.js?v=20261235";
+import { CATEGORIES } from "../categories.js?v=20261235";
+import { renderRentTemplateInfo } from "./readyshop.js?v=20261235";
 
 const $id = (id) => document.getElementById(id);
 const alertMsg = (msg, type) => window.showAlert && window.showAlert(msg, type);
@@ -241,7 +242,7 @@ export function initRentOnboarding({ onDone }) {
     updateQuote();
   });
   form.querySelectorAll('input[name="rent-plan"]').forEach(r => r.addEventListener('change', updateQuote));
-  catSel?.addEventListener('change', () => { renderQuota(); updateQuote(); });
+  catSel?.addEventListener('change', () => { renderQuota(); updateQuote(); renderRentTemplateInfo($id('rent-template-info'), catEl()); });
   refreshQuotas();
 
   form.addEventListener('submit', (e) => {
