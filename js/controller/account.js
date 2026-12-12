@@ -86,11 +86,43 @@ export async function initAccountPage() {
     if (navNotif) navNotif.style.display = 'none';
     if (panelAlamat) panelAlamat.remove();
     if (panelNotif) panelNotif.remove();
+    if ($('acc-m-row-alamat')) $('acc-m-row-alamat').hidden = true;
+    if ($('acc-m-row-notif')) $('acc-m-row-notif').hidden = true;
+    if ($('acc-m-row-wish')) $('acc-m-row-wish').hidden = true;
+    if ($('acc-m-row-admin')) $('acc-m-row-admin').hidden = false;
 
     if ($('acc-head-desc')) $('acc-head-desc').textContent = 'Atur profil dan keamanan akun administrator Vendora.';
     if ($('acc-profil-desc')) $('acc-profil-desc').textContent = 'Foto dan informasi kontak akun administrator sistem.';
     if ($('acc-name-hint')) $('acc-name-hint').textContent = 'Nama identitas akun administrator sistem.';
     if ($('acc-phone-hint')) $('acc-phone-hint').textContent = 'Nomor kontak internal administrator untuk verifikasi keamanan.';
+  } else {
+    if ($('acc-m-orders')) $('acc-m-orders').hidden = false;
+    if (user.role === 'seller') {
+      if ($('acc-m-row-seller')) $('acc-m-row-seller').hidden = false;
+      if ($('acc-m-alamat-lbl')) $('acc-m-alamat-lbl').textContent = 'Alamat Toko';
+    }
+    // Muat ringkasan 4 status pesanan untuk kartu "Pesanan Saya" di HP
+    fetch(`${BASE_URL}/transactions?mine=1`).then(r => r.json()).then((d) => {
+      const list = Array.isArray(d && d.data) ? d.data : [];
+      const cnt = { unpaid: 0, pack: 0, ship: 0, done: 0 };
+      list.forEach((tx) => {
+        const s = String(tx.status || '').toLowerCase();
+        if (s === 'pending_payment') cnt.unpaid += 1;
+        else if (s === 'pending' || s === 'paid' || s === 'processing') cnt.pack += 1;
+        else if (s === 'shipped' || s === 'disputed') cnt.ship += 1;
+        else if (s === 'success') cnt.done += 1;
+      });
+      const paint = (id, n) => {
+        const el = $(id);
+        if (!el) return;
+        el.hidden = !n;
+        el.textContent = n > 99 ? '99+' : String(n);
+      };
+      paint('acc-m-cnt-unpaid', cnt.unpaid);
+      paint('acc-m-cnt-pack', cnt.pack);
+      paint('acc-m-cnt-ship', cnt.ship);
+      paint('acc-m-cnt-done', cnt.done);
+    }).catch(() => { /* opsional */ });
   }
 
   // Ringkasan akun
@@ -285,10 +317,12 @@ export async function initAccountPage() {
     const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '';
     return `${browser}${os ? ' di ' + os : ''}`;
   })();
-  $('acc-logout').addEventListener('click', async () => {
+  const doLogout = async () => {
     await logout();
     window.location.href = 'index.html';
-  });
+  };
+  $('acc-logout').addEventListener('click', doLogout);
+  $('acc-m-logout')?.addEventListener('click', doLogout);
 
   // Notifikasi — disimpan di perangkat ini
   const prefKey = `vendora_notif_${user.id}`;
@@ -304,23 +338,39 @@ export async function initAccountPage() {
     });
   });
 
-  // Navigasi bagian (hash)
+  // Navigasi bagian (hash) + sub-halaman HP (menu list -> detail dengan tombol Kembali)
+  const appEl = $('account-app');
   const tabs = document.querySelectorAll('.acc-nav a');
   const panels = document.querySelectorAll('.acc-panel');
-  const show = (id) => {
-    if (!document.getElementById(`panel-${id}`)) id = 'profil';
+  const SUB_TITLES = {
+    profil: 'Ubah Profil',
+    alamat: user.role === 'seller' ? 'Alamat Toko' : 'Alamat Saya',
+    keamanan: 'Keamanan & Kata Sandi',
+    notifikasi: 'Pengaturan Notifikasi',
+  };
+  const show = (rawId) => {
+    const hasHash = Boolean(rawId && document.getElementById(`panel-${rawId}`));
+    const id = hasHash ? rawId : 'profil';
     tabs.forEach(t => {
       const on = t.getAttribute('href') === `#${id}`;
       t.classList.toggle('active', on);
       if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     });
     panels.forEach(p => { p.hidden = p.id !== `panel-${id}`; });
+    if (appEl) appEl.classList.toggle('is-subview', hasHash);
+    if ($('acc-subbar-title')) $('acc-subbar-title').textContent = SUB_TITLES[id] || 'Pengaturan Akun';
+    if (hasHash && window.matchMedia('(max-width: 900px)').matches) window.scrollTo({ top: 0, behavior: 'instant' });
   };
   window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+  $('acc-subbar-back')?.addEventListener('click', () => {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    show('');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
   // Tombol kamera di avatar besar: buka bagian Profil (tempat tombol Simpan foto)
   const avatarEdit = $('acc-avatar-edit');
   if (avatarEdit) avatarEdit.addEventListener('click', () => { if (location.hash !== '#profil') location.hash = 'profil'; });
-  show(location.hash.slice(1) || 'profil');
+  show(location.hash.slice(1));
 
   $('account-app').hidden = false;
   document.body.classList.add('is-ready');

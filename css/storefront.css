@@ -676,12 +676,40 @@ footer.sf-footer .sf-footer-grid a:not(.nav-logo):not(.vlogo):hover { color: #ff
   .sf-footer-grid { grid-template-columns: 1fr 1fr; }
   .sf-footer-brand { grid-column: 1 / -1; }
 }
+@media (max-width: 768px) {
+  #main-navbar { gap: 8px 6px !important; }
+  #main-navbar .nav-logo { margin-right: auto; min-width: 0; }
+  #main-navbar .nav-actions { margin-left: auto !important; flex-shrink: 0; gap: 6px; flex-wrap: nowrap; }
+  #main-navbar #nav-auth-guest { gap: 6px !important; flex-shrink: 0; }
+  /* Di HP, Forum/Chat sudah masuk rapi di Bottom Navigation Bar; sembunyikan tombol ganda di header agar selalu 1 baris rata kanan */
+  #main-navbar .nav-forum-btn { display: none !important; }
+  #main-navbar .nav-divider { display: none !important; }
+  body:not(.is-signed-in) #main-navbar .btn-nav-register { display: none !important; }
+  body:not(.is-signed-in) #main-navbar .nav-icon-btn[title="Notifikasi"] { display: none !important; }
+  #main-navbar .btn-nav-login {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--ink);
+    color: #fff;
+    white-space: nowrap;
+  }
+  #main-navbar.is-overlay .btn-nav-login {
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: #fff;
+  }
+  #main-navbar.is-scrolled {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+  }
+}
 @media (max-width: 480px) {
-  #main-navbar { gap: 8px !important; }
-  .nav-divider { display: none !important; }
-  /* Tamu: lonceng disembunyikan agar Masuk/Daftar muat; pengguna masuk tetap melihat notifikasi */
-  body:not(.is-signed-in) .nav-icon-btn[title="Notifikasi"] { display: none !important; }
-  .btn-nav-login { padding: 8px; }
   .sf-slide-title { font-size: 40px; }
   .sf-slide-desc { margin-bottom: 32px; }
   .sf-slide-count { display: none; }

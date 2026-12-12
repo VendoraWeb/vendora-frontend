@@ -259,41 +259,171 @@ label.btn-line { cursor: pointer; }
   .acc-layout { grid-template-columns: 248px minmax(0, 1fr); gap: 32px; }
   .acc-summary .acc-avatar { width: 200px; height: 200px; font-size: 72px; }
 }
+/* Elemen khusus HP: tersembunyi di desktop (> 900px) */
+.acc-m-orders, .acc-m-menu, .acc-subbar { display: none; }
+
 @media (max-width: 900px) {
-  .acc-wrap { padding: 20px 16px 96px; }
-  /* Satu kolom: profil ringkas → kelengkapan → tab bagian (menempel) → formulir */
-  .acc-layout { grid-template-columns: 1fr; gap: 16px; }
-  .acc-side { display: contents; }
-  .acc-summary { flex-direction: row; align-items: center; gap: 16px; }
-  .acc-summary .acc-avatar { width: 72px; height: 72px; font-size: 26px; }
-  .acc-avatar-edit { right: -4px; bottom: -4px; width: 32px; height: 32px; }
-  .acc-avatar-edit svg { width: 14px; height: 14px; }
-  .acc-summary-text b { font-size: 19px; }
-  .acc-summary-text small { font-size: 14px; }
-  .acc-meta { margin-top: 6px; }
-  .acc-complete { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
-  .acc-shortcuts { display: none; }
-  .acc-nav {
-    position: sticky; top: 64px; z-index: 20;
-    order: 0;
-    flex-direction: row;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 -16px;
-    padding: 8px 16px;
-    gap: 4px;
-    border-top: none;
-    background: rgba(250,250,249,0.94);
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  .account-page {
+    background:
+      radial-gradient(circle at 12% 4%, rgba(212, 198, 175, 0.34), transparent 46%),
+      radial-gradient(circle at 88% 14%, rgba(196, 192, 184, 0.28), transparent 44%),
+      #F5F4F0;
   }
-  .acc-nav::-webkit-scrollbar { display: none; }
-  .acc-nav a { flex: 1 0 auto; justify-content: center; height: 38px; padding: 0 14px; border-radius: 999px; font-size: 14px; background: var(--stage); }
-  .acc-nav a.active { background: var(--ink); color: #fff; box-shadow: none; }
-  .acc-nav a svg { display: none; }
-  /* Judul halaman disembunyikan secara visual (tetap dibaca pembaca layar):
-     di HP profil + tab sudah menjadi kepala halaman */
+  .acc-top {
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid rgba(17, 17, 17, 0.06);
+  }
+  .acc-wrap { padding: 18px 16px 96px; }
+  .acc-layout { grid-template-columns: 1fr; gap: 14px; }
+  .acc-side { display: flex; flex-direction: column; gap: 14px; }
+  /* Kartu profil frosted glass ala Zalora */
+  .acc-summary {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.74);
+    backdrop-filter: saturate(160%) blur(18px);
+    -webkit-backdrop-filter: saturate(160%) blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 8px 26px rgba(17, 17, 17, 0.05);
+  }
+  .acc-summary .acc-avatar { width: 64px; height: 64px; font-size: 24px; }
+  .acc-avatar-edit { right: -3px; bottom: -3px; width: 28px; height: 28px; }
+  .acc-avatar-edit svg { width: 13px; height: 13px; }
+  .acc-summary-text b { font-size: 18px; }
+  .acc-summary-text small { font-size: 13px; }
+  .acc-meta { margin-top: 6px; }
+
+  .acc-complete {
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    box-shadow: 0 4px 18px rgba(17, 17, 17, 0.04);
+  }
+  .acc-shortcuts { display: none; }
+  /* Tab pil lama disembunyikan di HP, digantikan menu list panah > ala Shopee/Zalora */
+  .acc-nav { display: none; }
+
+  /* Ringkasan 4 status Pesanan Saya (frosted glass) */
+  .acc-m-orders {
+    display: block;
+    padding: 16px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.76);
+    backdrop-filter: saturate(160%) blur(18px);
+    -webkit-backdrop-filter: saturate(160%) blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 8px 24px rgba(17, 17, 17, 0.045);
+  }
+  .acc-m-orders[hidden] { display: none; }
+  .acc-m-orders-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .acc-m-orders-head b { font-size: 14.5px; font-weight: 700; color: var(--ink); }
+  .acc-m-orders-head a {
+    font-size: 12.5px; color: var(--mute); text-decoration: none;
+    display: inline-flex; align-items: center; gap: 3px;
+  }
+  .acc-m-orders-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+  }
+  .acc-m-ostat {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 8px 4px; border-radius: 12px;
+    text-decoration: none; color: var(--ink); font-size: 11.5px; font-weight: 500;
+    text-align: center; transition: background 0.15s;
+  }
+  .acc-m-ostat:active { background: rgba(17, 17, 17, 0.05); }
+  .acc-m-oico {
+    position: relative; width: 38px; height: 38px; border-radius: 12px;
+    background: rgba(17, 17, 17, 0.045);
+    display: inline-flex; align-items: center; justify-content: center; color: var(--ink);
+  }
+  .acc-m-obadge {
+    position: absolute; top: -5px; right: -6px;
+    min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 999px; background: var(--ink); color: #fff;
+    border: 2px solid #fff; font-size: 10px; font-weight: 700; line-height: 14px;
+  }
+
+  /* Daftar menu berkelompok (frosted glass cards + panah >) */
+  .acc-m-menu { display: flex; flex-direction: column; gap: 10px; }
+  .acc-m-group-title {
+    margin: 4px 6px 0; font-size: 11.5px; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute);
+  }
+  .acc-m-group {
+    border-radius: 20px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: saturate(160%) blur(18px);
+    -webkit-backdrop-filter: saturate(160%) blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 8px 24px rgba(17, 17, 17, 0.045);
+  }
+  .acc-m-row {
+    display: flex; align-items: center; gap: 13px;
+    width: 100%; padding: 14px 16px;
+    background: transparent; border: none; border-bottom: 1px solid rgba(17, 17, 17, 0.06);
+    text-decoration: none; color: var(--ink); text-align: left;
+    font-family: var(--font-body); cursor: pointer;
+    transition: background 0.15s;
+  }
+  .acc-m-row:last-child { border-bottom: none; }
+  .acc-m-row:active { background: rgba(17, 17, 17, 0.04); }
+  .acc-m-row[hidden] { display: none; }
+  .acc-m-row-ico {
+    width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0;
+    background: rgba(17, 17, 17, 0.045); color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .acc-m-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .acc-m-row-text b { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+  .acc-m-row-text small { font-size: 12px; color: var(--mute); }
+  .acc-m-chev { font-size: 20px; line-height: 1; color: var(--mute); font-weight: 400; }
+  .acc-m-row--danger .acc-m-row-ico { background: rgba(220, 38, 38, 0.09); color: #DC2626; }
+  .acc-m-row--danger .acc-m-row-text b { color: #DC2626; }
+
+  /* Mode tampilan utama vs detail sub-halaman di HP */
+  #account-app:not(.is-subview) .acc-main { display: none; }
+  #account-app.is-subview .acc-side { display: none; }
+  #account-app.is-subview .acc-subbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; margin-bottom: 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 4px 16px rgba(17, 17, 17, 0.04);
+  }
+  .acc-subbar-back {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 34px; padding: 0 10px 0 6px;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: #fff; color: var(--ink);
+    font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .acc-subbar b { font-size: 15.5px; font-weight: 700; color: var(--ink); }
+
+  /* Judul desktop disembunyikan visual di HP */
   .acc-wrap .acc-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; padding: 0; border: 0; }
-  .acc-card { border-radius: 14px; }
+  .acc-card {
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 0 8px 26px rgba(17, 17, 17, 0.05);
+  }
   .acc-card-head { padding: 20px 18px 0; }
   .acc-card-head h2 { font-size: 17px; }
   .acc-fields { padding: 18px 18px 4px; }

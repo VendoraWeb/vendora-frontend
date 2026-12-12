@@ -13,8 +13,8 @@
   <meta name="theme-color" content="#0E0E0D">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261235">
-  <link rel="stylesheet" href="css/theme.css?v=20261235">
-  <link rel="stylesheet" href="css/account.css?v=20261235">
+  <link rel="stylesheet" href="css/theme.css?v=20261236">
+  <link rel="stylesheet" href="css/account.css?v=20261236">
   <link rel="stylesheet" href="css/address.css?v=20261235">
   <script>try{if(localStorage.getItem('vendora_mode_mudah')==='1')document.documentElement.classList.add('mode-mudah')}catch(e){}</script>
 </head>
@@ -92,10 +92,110 @@
           <span class="acc-shortcuts-title">Pintasan</span>
           <div id="acc-shortcuts-list"></div>
         </div>
+
+        <!-- Khusus HP (<= 900px): kartu ringkas Pesanan Saya + menu list bergaya Zalora glass -->
+        <section class="acc-m-orders" id="acc-m-orders" hidden aria-label="Ringkasan pesanan saya">
+          <div class="acc-m-orders-head">
+            <b>Pesanan Saya</b>
+            <a href="pesanan.html">Lihat riwayat <span>&rsaquo;</span></a>
+          </div>
+          <div class="acc-m-orders-grid">
+            <a href="pesanan.html" class="acc-m-ostat">
+              <span class="acc-m-oico" aria-hidden="true">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                <span class="acc-m-obadge" id="acc-m-cnt-unpaid" hidden></span>
+              </span>
+              <span>Belum Bayar</span>
+            </a>
+            <a href="pesanan.html" class="acc-m-ostat">
+              <span class="acc-m-oico" aria-hidden="true">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                <span class="acc-m-obadge" id="acc-m-cnt-pack" hidden></span>
+              </span>
+              <span>Dikemas</span>
+            </a>
+            <a href="pesanan.html" class="acc-m-ostat">
+              <span class="acc-m-oico" aria-hidden="true">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                <span class="acc-m-obadge" id="acc-m-cnt-ship" hidden></span>
+              </span>
+              <span>Dikirim</span>
+            </a>
+            <a href="pesanan.html" class="acc-m-ostat">
+              <span class="acc-m-oico" aria-hidden="true">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <span class="acc-m-obadge" id="acc-m-cnt-done" hidden></span>
+              </span>
+              <span>Selesai</span>
+            </a>
+          </div>
+        </section>
+
+        <div class="acc-m-menu" id="acc-m-menu" aria-label="Menu pengaturan akun HP">
+          <p class="acc-m-group-title">Akun Saya</p>
+          <div class="acc-m-group">
+            <a href="#profil" class="acc-m-row" data-m-open="profil">
+              <span class="acc-m-row-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0112 0v1"/></svg></span>
+              <span class="acc-m-row-text"><b>Ubah Profil</b><small>Nama, foto profil &amp; WhatsApp</small></span>
+              <span class="acc-m-chev" aria-hidden="true">&rsaquo;</span>
+            </a>
+            <a href="#alamat" class="acc-m-row" id="acc-m-row-alamat" data-m-open="alamat">
+              <span class="acc-m-row-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+              <span class="acc-m-row-text"><b id="acc-m-alamat-lbl">Alamat Saya</b><small>Kelola hingga 5 alamat pengiriman</small></span>
+              <span class="acc-m-chev" aria-hidden="true">&rsaquo;</span>
+            </a>
+            <a href="#keamanan" class="acc-m-row" data-m-open="keamanan">
+              <span class="acc-m-row-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+              <span class="acc-m-row-text"><b>Keamanan &amp; Kata Sandi</b><small>Verifikasi OTP &amp; perangkat aktif</small></span>
+              <span class="acc-m-chev" aria-hidden="true">&rsaquo;</span>
+            </a>
+            <a href="#notifikasi" class="acc-m-row" id="acc-m-row-notif" data-m-open="notifikasi">
+              <span class="acc-m-row-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg></span>
+              <span class="acc-m-row-text"><b>Pengaturan Notifikasi</b><small>Pesanan, chat &amp; info promo</small></span>
+              <span class="acc-m-chev" aria-hidden="true">&rsaquo;</span>
+            </a>
+          </div>
+
+          <p class="acc-m-group-title">Aktivitas &amp; Bantuan</p>
+          <div class="acc-m-group">
+            <a href="seller.html" class="acc-m-row" id="acc-m-row-seller" hidden>
+              <span class="acc-m-row-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0z"/><path d="M5 13v8h14v-8"/></svg></span>
+              <span class="acc-m-row-text"><b>Dashboard Toko Saya</b><small>Kelola ruko, produk &amp; dompet</small></span>
+              <span class="acc-m-chev" aria-hidden="true">&rsaquo;</span>
+            </a>
+            <a href="admin.html" class="acc-m-row" id="acc-m-row-admin" hidden>
+              <span class="acc-m-row-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
+              <span class="acc-m-row-text"><b>Konsol Administrator</b><small>Ruko, transaksi &amp; mediasi</small></span>
+              <span class="acc-m-chev" aria-hidden="true">&rsaquo;</span>
+            </a>
+            <a href="wishlist.html" class="acc-m-row" id="acc-m-row-wish">
+              <span class="acc-m-row-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg></span>
+              <span class="acc-m-row-text"><b>Wishlist &amp; Toko Diikuti</b><small>Produk favorit yang disimpan</small></span>
+              <span class="acc-m-chev" aria-hidden="true">&rsaquo;</span>
+            </a>
+            <a href="bantuan.html" class="acc-m-row">
+              <span class="acc-m-row-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+              <span class="acc-m-row-text"><b>Pusat Bantuan</b><small>FAQ, pengiriman &amp; pengembalian</small></span>
+              <span class="acc-m-chev" aria-hidden="true">&rsaquo;</span>
+            </a>
+            <button type="button" class="acc-m-row acc-m-row--danger" id="acc-m-logout">
+              <span class="acc-m-row-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>
+              <span class="acc-m-row-text"><b>Keluar Akun</b><small>Keluar dari sesi perangkat ini</small></span>
+              <span class="acc-m-chev" aria-hidden="true">&rsaquo;</span>
+            </button>
+          </div>
+        </div>
       </aside>
 
       <!-- Kanan: judul + panel -->
       <div class="acc-main">
+        <div class="acc-subbar" id="acc-subbar">
+          <button type="button" class="acc-subbar-back" id="acc-subbar-back" aria-label="Kembali ke menu akun">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Kembali</span>
+          </button>
+          <b id="acc-subbar-title">Ubah Profil</b>
+        </div>
         <div class="acc-head">
           <h1>Pengaturan akun</h1>
           <p id="acc-head-desc">Atur profil, alamat, keamanan, dan notifikasi akun Vendora kamu.</p>
@@ -220,6 +320,6 @@
     </div>
   </main>
 
-  <script type="module" src="js/main.js?v=20261235"></script>
+  <script type="module" src="js/main.js?v=20261236"></script>
 </body>
 </html>
