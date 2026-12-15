@@ -1,8 +1,9 @@
 import { savePayTokens } from "../pay-later.js?v=20261235";
 import { BASE_URL, getActiveSession, setActiveSession } from "../config/api.js?v=20261235";
 import { esc } from "../ui.js?v=20261235";
-import { loadCatalogProducts, freeShipOf } from "./product.js?v=20261235";
+import { loadCatalogProducts, freeShipOf } from "./product.js?v=20261238";
 import { mountCheckoutAddress } from "./address.js?v=20261235";
+import { getPaymentConfig, payWithMidtransSnap } from "../midtrans.js?v=20261238";
 
 // ─── Alert helper ──────────────────────────────────────────────────────────
 function showAlert(message, type) {
@@ -484,6 +485,22 @@ export async function executeCheckout() {
 
     if (courierSelect) courierSelect.onchange = refreshGrandTotal;
     refreshGrandTotal();
+
+    // Cek apakah Midtrans aktif di backend; perbarui catatan checkout secara otomatis
+    let midtransCfg = { midtrans_enabled: false };
+    const noteEl = snapModal.querySelector('.checkout-note');
+    const payNowBtn = document.getElementById('pay-now-btn');
+    getPaymentConfig().then((cfg) => {
+      midtransCfg = cfg || { midtrans_enabled: false };
+      if (midtransCfg.midtrans_enabled) {
+        if (payNowBtn) payNowBtn.textContent = 'Bayar dengan Midtrans';
+        if (noteEl) {
+          noteEl.textContent = midtransCfg.is_production
+            ? 'Pembayaran diproses aman melalui Midtrans. Dana ditahan di Escrow Vendora dan baru diteruskan ke penjual setelah paket kamu terima.'
+            : 'Pembayaran diproses melalui Midtrans Snap (Mode Sandbox). Pilih metode pembayaran di jendela Midtrans; dana ditahan di Escrow Vendora sampai paket kamu terima.';
+        }
+      }
+    });
     
     // Define global snapProcess callback for cart checkout
     window.snapProcess = async (method, { later = false } = {}) => {
@@ -499,7 +516,8 @@ export async function executeCheckout() {
         quantity: item.quantity,
         ...(item.options ? { options: item.options } : {}),
       }));
-      
+
+      const useMidtrans = !later && Boolean(midtransCfg && midtransCfg.midtrans_enabled);
       
       try {
         const res  = await fetch(`${BASE_URL}/checkout`, {
@@ -508,25 +526,45 @@ export async function executeCheckout() {
           body:    JSON.stringify({
             ...shipTo,
             courier_code: chosenCourier,
-            payment_method: method || 'QRIS',
+            payment_method: useMidtrans ? 'MIDTRANS' : (method || 'QRIS'),
             items: payloadItems,
-            ...(later ? { wait_payment: true } : {}),
+            ...((later || useMidtrans) ? { wait_payment: true } : {}),
             vouchers: Object.fromEntries(Object.entries(applied).map(([shopId, v]) => [shopId, v.code])),
           })
         });
         const data = await res.json();
         
         if (data.status === 201) {
-          const methodName = method === 'QRIS' ? 'GoPay/OVO/Dana' : method === 'VA_BCA' ? 'BCA Virtual Account' : method === 'CARD' ? 'Kartu Kredit' : 'Indomaret/Alfamart';
-          const n = (data.data && data.data.count) || 1;
-          if (later) {
-            savePayTokens(data.data && data.data.transactions);
-            showAlert(`${n > 1 ? `${n} pesanan (dipisah per toko)` : 'Pesanan'} dibuat. Bayar dalam 15 menit lewat halaman Pesanan saya.`, 'success');
-          } else showAlert(`Pembayaran via ${methodName} berhasil. ${n > 1 ? `${n} pesanan (dipisah per toko)` : 'Pesanan'} diteruskan ke penjual; dana ditahan Vendora sampai paket kamu terima.`, 'success');
+          const txs = (data.data && data.data.transactions) || (data.data && data.data.id ? [data.data] : []);
+          const txIds = txs.map(t => t.id).filter(Boolean);
+          const n = (data.data && data.data.count) || txIds.length || 1;
+
           snapModal.classList.remove('active');
           cart = cart.filter(item => !item.selected);
           saveCart(); updateCartUI(); loadCatalogProducts();
           document.dispatchEvent(new CustomEvent('vendora:close-cart'));
+
+          if (useMidtrans && txIds.length) {
+            savePayTokens(txs);
+            try {
+              const out = await payWithMidtransSnap(txIds);
+              if (out.status === 'paid') {
+                showAlert(`Pembayaran via Midtrans berhasil! ${n > 1 ? `${n} pesanan (dipisah per toko)` : 'Pesanan'} diteruskan ke penjual; dana ditahan di Escrow Vendora.`, 'success');
+              } else if (out.status === 'pending' || out.status === 'closed') {
+                showAlert(`${n > 1 ? `${n} pesanan` : 'Pesanan'} dibuat. Selesaikan pembayaran Midtrans dalam 15 menit di halaman Pesanan saya.`, 'success');
+              } else {
+                showAlert('Pembayaran Midtrans belum selesai. Kamu bisa coba bayar lagi di halaman Pesanan saya.', 'error');
+              }
+            } catch (mErr) {
+              showAlert(mErr.message || 'Gagal membuka Midtrans Snap. Lanjutkan bayar lewat halaman Pesanan saya.', 'error');
+            }
+          } else if (later) {
+            savePayTokens(txs);
+            showAlert(`${n > 1 ? `${n} pesanan (dipisah per toko)` : 'Pesanan'} dibuat. Bayar dalam 15 menit lewat halaman Pesanan saya.`, 'success');
+          } else {
+            const methodName = method === 'QRIS' ? 'GoPay/OVO/Dana' : method === 'VA_BCA' ? 'BCA Virtual Account' : method === 'CARD' ? 'Kartu Kredit' : 'Indomaret/Alfamart';
+            showAlert(`Pembayaran via ${methodName} berhasil. ${n > 1 ? `${n} pesanan (dipisah per toko)` : 'Pesanan'} diteruskan ke penjual; dana ditahan Vendora sampai paket kamu terima.`, 'success');
+          }
         } else {
           showAlert(data.message || "Checkout gagal. Cek kembali stok produk.", "error");
         }

@@ -10,7 +10,7 @@ Antarmuka web statis (HTML5, CSS3, Vanilla JavaScript ES Modules) untuk platform
 
 ## Struktur Halaman & Modul
 
-### Halaman HTML (9 Entrypoint)
+### Halaman HTML (10 Entrypoint)
 | Halaman | Fungsi Utama |
 |---|---|
 | `index.html` | Etalase utama (katalog produk, kategori, pencarian, detail variasi, keranjang, checkout multi-kurir) |

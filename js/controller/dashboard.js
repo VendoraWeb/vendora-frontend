@@ -1,7 +1,7 @@
 import { BASE_URL, getActiveSession, clearActiveSession, authHeaders } from "../config/api.js?v=20261235";
 import { esc, fmtRp, fmtRpShort, fmtDate, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261235";
 import { CATEGORIES, categoryOf } from "../categories.js?v=20261235";
-import { loadMyShop, renderLeaseCard, initRentOnboarding, initAdminPlans, initAdminCategoryQuotas } from "./ruko.js?v=20261235";
+import { loadMyShop, renderLeaseCard, initRentOnboarding, initAdminPlans, initAdminCategoryQuotas } from "./ruko.js?v=20261239";
 import { isLegacyMockName } from "./product.js?v=20261235";
 import { compressImage } from "./chat.js?v=20261235";
 import { initSellerVouchers, initSellerFreeShipping } from "./voucher.js?v=20261235";
@@ -753,19 +753,24 @@ Nominal penarikan (maksimal ${fmtRp(avail)}):`, String(avail));
       if (promoBtn && !promoBtn.dataset.bound) {
         promoBtn.dataset.bound = '1';
         promoBtn.addEventListener('click', () => {
-          const title = prompt('Judul Notifikasi Promo ke Pembeli:', 'Flash Sale Ruko Hari Ini!');
+          const title = prompt('Judul Notifikasi Promo ke Pengikut Ruko:', 'Flash Sale Ruko Hari Ini!');
           if (!title) return;
           const msg = prompt('Isi Pesan Promo:', 'Nikmati potongan harga spesial di ruko kami hari ini. Stok terbatas!');
           if (!msg) return;
           fetch(`${BASE_URL}/notifications`, {
             method: 'POST',
             headers: authHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify({ target_role: 'buyer', type: 'promo', title, message: msg, link: 'index.html#catalog-anchor' })
+            body: JSON.stringify({ type: 'promo', title, message: msg, link: 'index.html#catalog-anchor' })
           })
             .then(r => r.json())
             .then(out => {
-              if (out.status === 201) showAlert('Notifikasi promo berhasil dikirim ke seluruh pembeli!', 'success');
-              else showAlert(out.message || 'Gagal mengirim notifikasi.', 'error');
+              if (out.status === 201) {
+                const d = out.data || {};
+                const info = d.sent_to ? `ke ${d.sent_to} pengikut ruko (kuota: ${d.quota_used}/${d.quota_limit} hari ini)` : '';
+                showAlert(`Notifikasi promo berhasil dikirim ${info}!`.trim(), 'success');
+              } else {
+                showAlert(out.message || 'Gagal mengirim notifikasi.', 'error');
+              }
             });
         });
       }

@@ -1,11 +1,14 @@
 // ─── Halaman "Pesanan saya" (pesanan.html) ───────────────────────────────────
 import { BASE_URL, getActiveSession, authHeaders } from "../config/api.js?v=20261235";
 import { esc, fmtRp, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261235";
-import { loadCatalogData, isLegacyMockName, cartItemFor } from "./product.js?v=20261235";
-import { addToCart } from "./transaction.js?v=20261235";
+import { loadCatalogData, isLegacyMockName, cartItemFor } from "./product.js?v=20261238";
+import { addToCart } from "./transaction.js?v=20261238";
 import { compressImage } from "./chat.js?v=20261235";
 import { payState, dropPayToken } from "../pay-later.js?v=20261235";
 import { orderStatusText } from "../order-status.js?v=20261235";
+import { getPaymentConfig, payWithMidtransSnap, syncMidtransOrder } from "../midtrans.js?v=20261238";
+
+let midtransEnabled = false;
 
 const $ = (id) => document.getElementById(id);
 const notify = (msg, type) => { if (window.showAlert) window.showAlert(msg, type); };
@@ -177,7 +180,9 @@ function renderList() {
             ${t.shipping_subsidy ? `<small class="order-voucher">Gratis ongkir −${fmtRp(t.shipping_subsidy)}</small>` : ''}
           </div>
           <div class="order-actions">
-            ${pay === 'ready' ? `<button type="button" class="btn-ink btn-ink--sm" data-pay="${esc(t.id)}">Bayar sekarang (simulasi)</button>` : ''}
+            ${o.status === 'pending_payment' && midtransEnabled && pay !== 'expired' ? `<button type="button" class="btn-ink btn-ink--sm" data-pay-midtrans="${esc(t.id)}">Bayar via Midtrans</button>` : ''}
+            ${o.status === 'pending_payment' && midtransEnabled && t.midtrans_order_id ? `<button type="button" class="btn-line btn-line--sm" data-sync-midtrans="${esc(t.id)}">Cek status bayar</button>` : ''}
+            ${!midtransEnabled && pay === 'ready' ? `<button type="button" class="btn-ink btn-ink--sm" data-pay="${esc(t.id)}">Bayar sekarang (simulasi)</button>` : ''}
             ${TRACKABLE.has(o.status) && t.tracking_history ? `<button type="button" class="btn-line btn-line--sm" data-track="${esc(t.id)}">Lacak paket</button>` : ''}
             ${o.status === 'shipped' ? `<button type="button" class="btn-ink btn-ink--sm" data-confirm-received="${esc(t.id)}">Pesanan diterima</button><button type="button" class="btn-line btn-line--sm" data-dispute="${esc(t.id)}">Ajukan komplain</button>` : ''}
             ${o.status === 'disputed' && (t.shop_id || (t.items && t.items[0] && t.items[0].shop_id)) ? `<button type="button" class="btn-ink btn-ink--sm" data-order-dispute-chat data-shop-id="${esc(t.shop_id || t.items[0].shop_id)}" data-tx-short="${esc(shortId(t.id))}">Chat Sengketa (3 Pihak)</button>` : ''}
@@ -228,6 +233,8 @@ export async function initOrdersPage() {
   }
 
   try {
+    const cfg = await getPaymentConfig();
+    midtransEnabled = Boolean(cfg && cfg.midtrans_enabled);
     await reloadOrders();
   } catch (e) {
     $('orders-list').innerHTML = `<div class="orders-empty"><h3>Gagal memuat pesanan</h3><p>Periksa koneksi lalu muat ulang halaman.</p></div>`;
@@ -246,8 +253,50 @@ export async function initOrdersPage() {
   }));
   $('orders-search').addEventListener('input', (e) => { query = e.target.value; renderList(); });
 
-  // Pembeli: bayar pesanan "Bayar nanti". Pembayaran tetap simulasi; server yang memeriksa token & batas waktu.
+  // Pembeli: bayar pesanan lewat Midtrans Snap / cek status / fallback simulasi
   $('orders-list').addEventListener('click', async (e) => {
+    const syncBtn = e.target.closest('[data-sync-midtrans]');
+    if (syncBtn && !syncBtn.disabled) {
+      syncBtn.disabled = true;
+      syncBtn.textContent = 'Memeriksa…';
+      try {
+        const res = await syncMidtransOrder({ transactionId: syncBtn.dataset.syncMidtrans });
+        if (res.classification === 'paid') {
+          notify('Pembayaran Midtrans terkonfirmasi! Dana diamankan di Escrow.', 'success');
+        } else if (res.classification === 'cancelled') {
+          notify('Pembayaran dibatalkan atau kedaluwarsa di Midtrans.', 'error');
+        } else {
+          notify('Pembayaran masih menunggu diselesaikan di Midtrans.', 'error');
+        }
+      } catch (err) {
+        notify(err.message || 'Gagal memeriksa status Midtrans.', 'error');
+      }
+      try { await reloadOrders(); } catch { renderList(); }
+      return;
+    }
+
+    const mBtn = e.target.closest('[data-pay-midtrans]');
+    if (mBtn && !mBtn.disabled) {
+      const txId = mBtn.dataset.payMidtrans;
+      mBtn.disabled = true;
+      mBtn.textContent = 'Membuka Midtrans…';
+      try {
+        const out = await payWithMidtransSnap([txId]);
+        if (out.status === 'paid') {
+          dropPayToken(txId);
+          notify('Pembayaran via Midtrans berhasil! Dana diamankan di Escrow.', 'success');
+        } else if (out.status === 'pending' || out.status === 'closed') {
+          notify('Menunggu pembayaran di Midtrans. Klik "Cek status bayar" setelah selesai transfer.', 'success');
+        } else {
+          notify('Pembayaran Midtrans gagal atau dibatalkan.', 'error');
+        }
+      } catch (err) {
+        notify(err.message || 'Gagal membuka Midtrans Snap.', 'error');
+      }
+      try { await reloadOrders(); } catch { renderList(); }
+      return;
+    }
+
     const btn = e.target.closest('[data-pay]');
     if (!btn || btn.disabled) return;
     const o = orders.find(x => x.tx.id === btn.dataset.pay);

@@ -3,6 +3,7 @@ import { BASE_URL, updateSessionUser } from "../config/api.js?v=20261235";
 import { esc, fmtRp, fmtDate } from "../ui.js?v=20261235";
 import { CATEGORIES } from "../categories.js?v=20261235";
 import { renderRentTemplateInfo } from "./readyshop.js?v=20261235";
+import { getPaymentConfig, payShopRentalWithMidtrans } from "../midtrans.js?v=20261239";
 
 const $id = (id) => document.getElementById(id);
 const alertMsg = (msg, type) => window.showAlert && window.showAlert(msg, type);
@@ -60,14 +61,39 @@ function planCardsHTML(plans, selectedCode, trialAvailable) {
   }).join('');
 }
 
-// ── Pembayaran simulasi (sewa baru & perpanjangan) ──
-export function openPayment(amount, title, onPaid) {
+// ── Pembayaran sewa baru & perpanjangan (Midtrans Snap bila aktif, fallback simulasi) ──
+export async function openPayment(amount, title, onPaid, { shopId = '', kind = 'rent' } = {}) {
+  const numAmount = Number(amount) || 0;
+  // Uji coba gratis 100% (Rp 0) langsung diproses tanpa popup Midtrans
+  if (numAmount <= 0) {
+    await onPaid('Uji Coba Gratis');
+    return;
+  }
+
+  try {
+    const cfg = await getPaymentConfig();
+    if (cfg && cfg.midtrans_enabled) {
+      const out = await payShopRentalWithMidtrans({ amount: numAmount, title, shopId, kind });
+      if (out.status === 'paid') {
+        await onPaid('Midtrans');
+      } else if (out.status === 'pending' || out.status === 'closed') {
+        alertMsg('Pembayaran sewa di Midtrans belum selesai. Selesaikan pembayaran terlebih dahulu agar masa sewa diperbarui.', 'error');
+      } else {
+        alertMsg('Pembayaran Midtrans gagal atau dibatalkan.', 'error');
+      }
+      return;
+    }
+  } catch (err) {
+    alertMsg(err.message || 'Gagal membuka Midtrans Snap.', 'error');
+    return;
+  }
+
   const modal = $id('snap-modal');
   const amountEl = $id('snap-amount-display');
   if (!modal || !amountEl) { alertMsg('Jalur pembayaran tidak termuat. Muat ulang halaman.', 'error'); return; }
   const titleEl = $id('snap-title');
   if (titleEl) titleEl.textContent = title || 'Pembayaran';
-  amountEl.textContent = fmtRp(amount);
+  amountEl.textContent = fmtRp(numAmount);
   modal.classList.add('active');
   const closeBtn = $id('snap-close-btn');
   if (closeBtn) closeBtn.onclick = () => { modal.classList.remove('active'); alertMsg('Pembayaran dibatalkan.', 'error'); };
@@ -117,9 +143,10 @@ export function renderLeaseCard(shop, { onChange }) {
         <select id="renew-days">
           <option value="30">30 hari</option><option value="90">90 hari</option><option value="365">365 hari</option>
         </select>
-        <button id="btn-renew-shop" type="button" class="btn-ink">Perpanjang</button>
+        <button id="btn-renew-shop" type="button" class="btn-ink"${shop.status === 'suspended' ? ' disabled' : ''}>Perpanjang</button>
       </div>
       <p class="renew-total">Total bayar <b id="renew-total">–</b></p>
+      ${shop.status === 'suspended' ? '<p class="renew-hint" style="color:#DC2626;">Ruko sedang ditangguhkan admin dan tidak dapat diperpanjang. Hubungi admin.</p>' : ''}
       <p class="renew-hint" id="renew-hint" hidden></p>
     </div>`;
 
@@ -156,7 +183,7 @@ export function renderLeaseCard(shop, { onChange }) {
         onChange();
         return true;
       } catch (e) { alertMsg(e.message, 'error'); refresh(); return false; }
-    });
+    }, { shopId: shop.id, kind: 'renew' });
   });
 }
 
@@ -258,7 +285,7 @@ export function initRentOnboarding({ onDone }) {
       try {
         const r = await api('/shop/rent', { method: 'POST', body: { name, description, category, rental_days: q.days, plan: q.plan_code, quoted_total: q.total } });
         updateSessionUser({ has_shop: true, shop_id: r.shop.id, shop_name: r.shop.name });
-        alertMsg(`Pembayaran via ${method} berhasil. Ruko ${q.plan_name} menunggu verifikasi admin.`, 'success');
+        alertMsg(`Pembayaran via ${method} berhasil. Ruko ${q.plan_name} langsung aktif dan siap berjualan!`, 'success');
         onDone();
         return true;
       } catch (err) { alertMsg(err.message, 'error'); refreshQuotas(); updateQuote(); return false; }

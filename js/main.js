@@ -1,13 +1,13 @@
 import { initAuth }                                from "./controller/auth.js?v=20261235";
-import { loadCatalogProducts, initSearch, setCatalogSort, clearSearch, openProductById } from "./controller/product.js?v=20261235";
-import { initCart, updateCartUI }                   from "./controller/transaction.js?v=20261235";
+import { loadCatalogProducts, initSearch, setCatalogSort, clearSearch, openProductById } from "./controller/product.js?v=20261238";
+import { initCart, updateCartUI }                   from "./controller/transaction.js?v=20261238";
 import { CATEGORIES, CATEGORY_BY_KEY, categoryImage } from "./categories.js?v=20261235";
 import { initChatDock }                           from "./controller/chat.js?v=20261235";
-import { initSellerDashboard, initAdminDashboard }  from "./controller/dashboard.js?v=20261235";
+import { initSellerDashboard, initAdminDashboard }  from "./controller/dashboard.js?v=20261239";
 import { getActiveSession, BASE_URL, logout }                  from "./config/api.js?v=20261235";
 import { esc } from "./ui.js?v=20261235";
 import { initAccountPage }                        from "./controller/account.js?v=20261236";
-import { initOrdersPage }                         from "./controller/orders.js?v=20261235";
+import { initOrdersPage }                         from "./controller/orders.js?v=20261238";
 import { applyShopTheme } from "./controller/theme.js?v=20261235";
 import { initWishlistPage, loadSocialState, isFollowing, toggleFollow, paintFollowButton } from "./controller/wishlist.js?v=20261235";
 import { initAboutPage, initHelpPage }            from "./controller/pages.js?v=20261235";
