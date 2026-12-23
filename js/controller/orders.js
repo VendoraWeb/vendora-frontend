@@ -1,9 +1,9 @@
 // ─── Halaman "Pesanan saya" (pesanan.html) ───────────────────────────────────
 import { BASE_URL, getActiveSession, authHeaders } from "../config/api.js?v=20261235";
 import { esc, fmtRp, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261235";
-import { loadCatalogData, isLegacyMockName, cartItemFor } from "./product.js?v=20261238";
+import { loadCatalogData, isLegacyMockName, cartItemFor } from "./product.js?v=20261240";
 import { addToCart } from "./transaction.js?v=20261238";
-import { compressImage } from "./chat.js?v=20261235";
+import { compressImage } from "./chat.js?v=20261240";
 import { payState, dropPayToken } from "../pay-later.js?v=20261235";
 import { orderStatusText } from "../order-status.js?v=20261235";
 import { getPaymentConfig, payWithMidtransSnap, syncMidtransOrder } from "../midtrans.js?v=20261238";
@@ -627,10 +627,18 @@ export async function initOrdersPage() {
 
     const disputeChatBtn = e.target.closest('[data-order-dispute-chat]');
     if (disputeChatBtn && window.openDisputeChat) {
+      const txShort = disputeChatBtn.dataset.txShort || '';
       window.openDisputeChat({
         shopId: disputeChatBtn.dataset.shopId,
         buyerId: session.user.id,
-        title: `Mediasi Sengketa #${disputeChatBtn.dataset.txShort || ''}`,
+        title: `Mediasi Sengketa #${txShort}`,
+        orderCtx: {
+          type: 'order',
+          ref_id: txShort,
+          title: `Pesanan Sengketa #${txShort}`,
+          meta: 'Status: Dalam Mediasi 3 Pihak',
+          link: 'pesanan.html',
+        },
       });
       return;
     }

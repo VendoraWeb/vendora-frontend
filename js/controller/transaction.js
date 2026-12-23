@@ -1,7 +1,7 @@
 import { savePayTokens } from "../pay-later.js?v=20261235";
 import { BASE_URL, getActiveSession, setActiveSession } from "../config/api.js?v=20261235";
 import { esc } from "../ui.js?v=20261235";
-import { loadCatalogProducts, freeShipOf } from "./product.js?v=20261238";
+import { loadCatalogProducts, freeShipOf } from "./product.js?v=20261240";
 import { mountCheckoutAddress } from "./address.js?v=20261235";
 import { getPaymentConfig, payWithMidtransSnap } from "../midtrans.js?v=20261238";
 

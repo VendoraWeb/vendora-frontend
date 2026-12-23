@@ -14,14 +14,15 @@ function showAlert(message, type) {
 
 // ─── Redirect after login ───────────────────────────────────────────────────
 function redirectByRole(role) {
-  // Halaman asal (mis. sesi berakhir saat checkout) — hanya halaman lokal, bukan URL luar
-  const next = new URLSearchParams(window.location.search).get('next') || '';
+  // Halaman asal (mis. sesi berakhir saat checkout atau klik "Buka toko") — hanya halaman lokal
+  const params = new URLSearchParams(window.location.search);
+  const next = params.get('next') || (params.get('role') === 'seller' ? 'seller.html' : '');
   if (/^[a-z]+\.html([?#].*)?$/i.test(next) && !next.startsWith('login.html')) {
     window.location.href = next;
     return;
   }
-  const routes = { admin: 'admin.html', seller: 'seller.html', buyer: 'index.html' };
-  window.location.href = routes[role] || 'index.html';
+  // Model 1 akun ala Shopee: akun umum masuk ke beranda belanja (tombol Toko Saya / Buka Ruko tersedia di navbar)
+  window.location.href = role === 'admin' ? 'admin.html' : 'index.html';
 }
 
 const $ = (id) => document.getElementById(id);
@@ -160,25 +161,21 @@ export function initAuth() {
     }
   });
 
-  // ── Daftar ────────────────────────────────────────────────────────────────
+  // ── Daftar (1 akun untuk belanja sekaligus buka ruko virtual) ─────────────
   $('register-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = $('reg-name').value.trim();
     const email = $('reg-email').value.trim();
     const phone = $('reg-phone') ? $('reg-phone').value.trim() : '';
     const password = $('reg-password').value;
-    const role = $('reg-role').value;
-    const shop_name = $('reg-shop-name').value.trim();
 
     if (!name || !email || !password) { showAlert('Nama, email, dan kata sandi wajib diisi.', 'error'); return; }
     if (password.length < 8) { showAlert('Kata sandi minimal 8 karakter.', 'error'); $('reg-password').focus(); return; }
-    if (role === 'seller' && !shop_name) { showAlert('Isi nama toko untuk akun penjual.', 'error'); $('reg-shop-name').focus(); return; }
 
     const btn = $('signup-submit-btn');
     setBusy(btn, true, 'Membuat akun…');
     try {
-      const payload = { name, email, password, role, phone };
-      if (role === 'seller') payload.shop_name = shop_name;
+      const payload = { name, email, password, phone };
       const { data, status } = await api('/register', payload);
       if (status === 409 && /email/i.test(data.message || '')) {
         // Email sudah punya akun → arahkan ke masuk, dengan opsi lupa kata sandi
@@ -480,21 +477,12 @@ export function initAuth() {
     show('reset');
   } else if (params.get('tab') === 'daftar') {
     show('signup');
-    // Dari tombol "Buka toko": langsung pilih peran penjual
-    if (params.get('role') === 'seller') {
-      const sellerRadio = document.querySelector('input[name="reg-role-choice"][value="seller"]');
-      if (sellerRadio) {
-        sellerRadio.checked = true;
-        sellerRadio.dispatchEvent(new Event('change', { bubbles: true }));
-      }
+    // Dari tombol "Buka toko": tetap daftar 1 akun lalu langsung diarahkan ke halaman sewa ruko
+    if (params.get('next') === 'seller.html' || params.get('role') === 'seller') {
       const title = document.querySelector('#signup-view .auth-title');
-      if (title) title.textContent = 'Buka tokomu di Vendora';
+      if (title) title.textContent = 'Buat akun & buka ruko';
       const sub = document.querySelector('#signup-view .auth-subtitle');
-      if (sub) sub.textContent = 'Daftar sebagai penjual, lalu sewa ruko virtual dan mulai jualan.';
-      const session = getActiveSession();
-      if (session && session.user) {
-        showAlert(`Kamu sedang masuk sebagai ${session.user.name || 'pembeli'}. Akun penjual memakai email terpisah.`, 'success');
-      }
+      if (sub) sub.textContent = 'Satu akun Vendora bisa dipakai belanja sekaligus menyewa ruko virtual.';
       setTimeout(() => $('reg-name')?.focus(), 100);
     }
   }

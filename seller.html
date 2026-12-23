@@ -13,8 +13,8 @@
   <meta name="theme-color" content="#0E0E0D">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261235">
-  <link rel="stylesheet" href="css/theme.css?v=20261236">
-  <link rel="stylesheet" href="css/console.css?v=20261235">
+  <link rel="stylesheet" href="css/theme.css?v=20261241">
+  <link rel="stylesheet" href="css/console.css?v=20261241">
   <script>try{if(localStorage.getItem('vendora_mode_mudah')==='1')document.documentElement.classList.add('mode-mudah')}catch(e){}</script>
 </head>
 <body class="console-page">
@@ -99,40 +99,45 @@
         <section id="rent-shop-section" style="display: none;">
           <div class="onboard">
             <div class="onboard-visual">
-              <img src="https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?w=1000&q=75&auto=format&fit=crop" alt="">
+              <img src="https://images.unsplash.com/photo-1528698827591-e19ccd7bc23d?w=1400&q=80&auto=format&fit=crop" alt="">
               <div class="onboard-visual-copy">
-                <p class="onboard-eyebrow">Ruko virtual</p>
+                <p class="onboard-eyebrow">Ruko virtual Vendora</p>
                 <h2>Buka tokomu tanpa sewa tempat fisik.</h2>
                 <ul>
-                  <li>Produkmu tampil di katalog Vendora</li>
-                  <li>Kelola stok dan pesanan dari satu dashboard</li>
-                  <li>Chat langsung dengan pembeli</li>
+                  <li>Produk langsung tampil di katalog</li>
+                  <li>Kelola stok &amp; pesanan di satu dashboard</li>
+                  <li>Chat real-time langsung dengan pembeli</li>
                 </ul>
               </div>
             </div>
 
             <form id="rent-shop-form" class="onboard-form" novalidate>
-              <h1>Sewa ruko virtual</h1>
-              <p>Pilih paket sesuai kebutuhan tokomu. Ruko tampil di katalog setelah diverifikasi admin.</p>
+              <div class="onboard-form-head">
+                <h1>Sewa ruko virtual</h1>
+                <p>Lengkapi profil singkat tokomu dan pilih paket sewa. Ruko langsung aktif setelah pembayaran selesai.</p>
+              </div>
+
+              <div class="onboard-row-2">
+                <div class="form-group">
+                  <label for="shop-name">Nama toko</label>
+                  <input type="text" id="shop-name" class="form-control" placeholder="contoh: Sepatu Lokal Bandung" required maxlength="60">
+                </div>
+                <div class="form-group">
+                  <label for="shop-category">Kategori toko</label>
+                  <select id="shop-category" class="form-control" required><option value="">Memuat kategori…</option></select>
+                </div>
+              </div>
+              <p class="onboard-trial" id="rent-quota-info" hidden></p>
+              <p class="onboard-trial" id="rent-template-info" hidden></p>
+              <button type="button" class="btn-sm" id="btn-rent-waitlist" hidden style="margin-bottom:14px;">Masuk daftar tunggu</button>
 
               <div class="form-group">
-                <label for="shop-name">Nama toko</label>
-                <input type="text" id="shop-name" class="form-control" placeholder="contoh: Sepatu Lokal Bandung" required maxlength="60">
-              </div>
-              <div class="form-group">
                 <label for="shop-desc">Deskripsi toko</label>
-                <textarea id="shop-desc" class="form-control" rows="3" placeholder="Apa yang kamu jual? Ceritakan singkat ke pembeli." required></textarea>
-              </div>
-              <div class="form-group">
-                <label for="shop-category">Kategori toko</label>
-                <select id="shop-category" class="form-control" required><option value="">Memuat kategori…</option></select>
-                <p class="onboard-trial" id="rent-quota-info" hidden></p>
-                <p class="onboard-trial" id="rent-template-info" hidden></p>
-                <button type="button" class="btn-sm" id="btn-rent-waitlist" hidden>Masuk daftar tunggu</button>
+                <textarea id="shop-desc" class="form-control" rows="2" placeholder="Ceritakan singkat produk yang kamu jual ke pembeli." required></textarea>
               </div>
 
               <fieldset class="plan-cards" id="plan-cards">
-                <legend>Paket</legend>
+                <legend>Pilih paket sewa</legend>
                 <p class="plan-cards-empty">Memuat paket…</p>
               </fieldset>
 
@@ -143,10 +148,13 @@
                 <label class="plan"><input type="radio" name="rent-plan" value="365"><span><b>365 hari</b><small>–</small></span></label>
               </fieldset>
 
-              <div class="onboard-total"><span>Total bayar</span><b id="rent-total">–</b></div>
-              <p class="onboard-trial" id="rent-trial" hidden></p>
-              <button type="submit" class="btn-ink">Lanjut ke pembayaran</button>
-
+              <div class="onboard-checkout-bar">
+                <div class="onboard-checkout-info">
+                  <div class="onboard-total"><span>Total bayar</span><b id="rent-total">–</b></div>
+                  <p class="onboard-trial" id="rent-trial" hidden></p>
+                </div>
+                <button type="submit" class="btn-ink">Lanjut ke pembayaran</button>
+              </div>
             </form>
           </div>
         </section>
@@ -519,12 +527,12 @@
           </section>
         </div>
 
-        <!-- ═══ Belum masuk sebagai penjual ═══ -->
+        <!-- ═══ Belum masuk ═══ -->
         <div id="seller-auth-callout" class="card console-callout" style="display: none;">
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0z"/><path d="M5 13v8h14v-8"/></svg>
-          <h2>Khusus penjual</h2>
-          <p>Masuk dengan akun penjual untuk menyewa ruko virtual dan mengelola produkmu.</p>
-          <a href="login.html" class="btn-ink">Masuk</a>
+          <h2>Masuk untuk buka ruko</h2>
+          <p>Gunakan akun Vendora kamu untuk menyewa ruko virtual dan mengelola produk — satu akun bisa untuk belanja sekaligus jualan.</p>
+          <a href="login.html?next=seller.html" class="btn-ink">Masuk / Daftar</a>
         </div>
       </main>
     </div>
@@ -883,6 +891,6 @@
     })();
   </script>
 
-  <script type="module" src="js/main.js?v=20261239"></script>
+  <script type="module" src="js/main.js?v=20261240"></script>
 </body>
 </html>

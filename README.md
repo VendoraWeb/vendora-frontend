@@ -38,8 +38,7 @@ Antarmuka web statis (HTML5, CSS3, Vanilla JavaScript ES Modules) untuk platform
 - `js/controller/theme.js` — Tema ruko: diterapkan ke header halaman toko lewat CSS variable dan DOM API (tanpa innerHTML), serta editor "Tampilan ruko" dengan pratinjau langsung di dasbor penjual.
 - `js/controller/ruko.js` — Pilihan paket sewa (kartu perbandingan + uji coba), sewa ruko baru, perpanjangan (bisa pindah paket), dan kelola paket di konsol admin.
 - `js/controller/dashboard.js` — Logika konsol Seller & Admin (CRUD produk, manajemen pesanan, dompet/withdraw, moderasi, dispute, laporan, ekspor CSV).
-- `js/controller/ticket.js` — Pengajuan tiket CS (pengguna) dan tabel/modal balasan tiket CS (Admin).
-- `js/controller/chat.js` — Widget chat pembeli ↔ penjual (teks + kompresi foto) dengan polling berkala.
+- `js/controller/chat.js` — Widget chat pembeli ↔ penjual (teks + kompresi foto) dengan WebSocket 1 server.
 - `js/controller/account.js` — Edit profil akun untuk semua peran (Buyer, Seller, Admin).
 - `js/controller/navkit.js` & `js/controller/pages.js` — Navigasi lintas halaman, menu responsif, dan lonceng notifikasi.
 

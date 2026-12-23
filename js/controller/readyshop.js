@@ -3,7 +3,7 @@
 // modul ini hanya menampilkan dan mengirim pilihan penjual.
 import { BASE_URL, authHeaders } from "../config/api.js?v=20261235";
 import { esc } from "../ui.js?v=20261235";
-import { compressImage } from "./chat.js?v=20261235";
+import { compressImage } from "./chat.js?v=20261240";
 
 export const MAX_PHOTOS = 10;
 export const LOW_STOCK = 5;

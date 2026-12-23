@@ -284,7 +284,7 @@ export function initRentOnboarding({ onDone }) {
     openPayment(q.total, `Sewa ruko ${q.plan_name} ${q.days} hari`, async (method) => {
       try {
         const r = await api('/shop/rent', { method: 'POST', body: { name, description, category, rental_days: q.days, plan: q.plan_code, quoted_total: q.total } });
-        updateSessionUser({ has_shop: true, shop_id: r.shop.id, shop_name: r.shop.name });
+        updateSessionUser({ role: 'seller', has_shop: true, shop_id: r.shop.id, shop_name: r.shop.name });
         alertMsg(`Pembayaran via ${method} berhasil. Ruko ${q.plan_name} langsung aktif dan siap berjualan!`, 'success');
         onDone();
         return true;

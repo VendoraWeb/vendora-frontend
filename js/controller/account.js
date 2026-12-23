@@ -4,7 +4,7 @@ import { fmtDate } from "../ui.js?v=20261235";
 import { mountAddressBook } from "./address.js?v=20261235";
 
 const $ = (id) => document.getElementById(id);
-const ROLE_LABEL = { buyer: 'Pembeli', seller: 'Penjual', admin: 'Admin' };
+const ROLE_LABEL = { buyer: 'Akun Vendora', seller: 'Pemilik Ruko', admin: 'Admin' };
 
 function toast(message, type) {
   if (window.showAlert) window.showAlert(message, type);
@@ -97,8 +97,19 @@ export async function initAccountPage() {
     if ($('acc-phone-hint')) $('acc-phone-hint').textContent = 'Nomor kontak internal administrator untuk verifikasi keamanan.';
   } else {
     if ($('acc-m-orders')) $('acc-m-orders').hidden = false;
+    if ($('acc-m-row-seller')) {
+      $('acc-m-row-seller').hidden = false;
+      const b = $('acc-m-row-seller').querySelector('b');
+      const sm = $('acc-m-row-seller').querySelector('small');
+      if (user.has_shop || user.role === 'seller') {
+        if (b) b.textContent = 'Dashboard Toko Saya';
+        if (sm) sm.textContent = 'Kelola ruko, produk & dompet';
+      } else {
+        if (b) b.textContent = 'Buka Ruko Virtual';
+        if (sm) sm.textContent = 'Mulai jualan pakai akun ini';
+      }
+    }
     if (user.role === 'seller') {
-      if ($('acc-m-row-seller')) $('acc-m-row-seller').hidden = false;
       if ($('acc-m-alamat-lbl')) $('acc-m-alamat-lbl').textContent = 'Alamat Toko';
     }
     // Muat ringkasan 4 status pesanan untuk kartu "Pesanan Saya" di HP
@@ -174,10 +185,10 @@ export async function initAccountPage() {
     box.hidden = false;
   }
 
-  // Pintasan sesuai peran
+  // Pintasan sesuai peran (1 akun: semua akun non-admin punya akses ke Toko Saya / Buka Ruko)
   const SHORTCUTS = {
-    buyer: [['pesanan.html', 'Pesanan saya'], ['wishlist.html', 'Wishlist saya'], ['index.html', 'Lanjut belanja']],
-    seller: [['seller.html', 'Dashboard toko'], ['pesanan.html', 'Pesanan belanja saya'], ['index.html', 'Lihat katalog']],
+    buyer: [['seller.html', 'Buka ruko virtual'], ['pesanan.html', 'Pesanan saya'], ['wishlist.html', 'Wishlist saya'], ['index.html', 'Lanjut belanja']],
+    seller: [['seller.html', 'Dashboard toko'], ['pesanan.html', 'Pesanan belanja saya'], ['wishlist.html', 'Wishlist saya'], ['index.html', 'Lihat katalog']],
     admin: [['admin.html', 'Konsol admin'], ['index.html', 'Lihat katalog']],
   };
   const sc = SHORTCUTS[user.role] || SHORTCUTS.buyer;

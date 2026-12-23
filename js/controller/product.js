@@ -479,10 +479,18 @@ export async function openProductById(id) {
 }
 
 // ─── Chat penjual (dari modal detail) ───────────────────────────────────────
-function openChat(shop, name) {
+function openChat(shop, name, product = null) {
   if (!shop) { showAlert('Chat belum tersedia untuk toko ini.', 'error'); return; }
   document.getElementById('product-detail-modal')?.classList.remove('active');
-  if (window.openShopChat) window.openShopChat(shop, name);
+  const ctx = product ? {
+    type: 'product',
+    ref_id: product.id || '',
+    title: product.name || 'Produk',
+    meta: product.price ? `Rp ${Number((product.promo_price > 0 && product.promo_price < product.price) ? product.promo_price : product.price).toLocaleString('id-ID')}` : '',
+    image: (Array.isArray(product.images) && product.images[0]) ? product.images[0] : (product.image || ''),
+    link: product.id ? `index.html?p=${encodeURIComponent(product.id)}` : '',
+  } : null;
+  if (window.openShopChat) window.openShopChat(shop, name, ctx);
 }
 
 // ─── Modal detail produk ────────────────────────────────────────────────────
@@ -786,7 +794,7 @@ function showProductDetailModal(p, { pickFor = null } = {}) {
   });
   body.querySelector('#pd-visit')?.addEventListener('click', () => goToShop(shopName));
   body.querySelector('#pd-more-all')?.addEventListener('click', () => goToShop(shopName));
-  body.querySelector('#pd-chat')?.addEventListener('click', () => openChat(shop, shopName));
+  body.querySelector('#pd-chat')?.addEventListener('click', () => openChat(shop, shopName, p));
   body.querySelector('#pd-report-btn')?.addEventListener('click', () => openReportDialog(p, shopName));
   body.querySelector('.wish-btn--detail')?.addEventListener('click', () => toggleWishlist(p.id));
   body.querySelector('[data-jump-reviews]')?.addEventListener('click', (e) => {
@@ -1244,6 +1252,5 @@ export function initSearch() {
   if (q) { input.value = q; wrap.classList.add('has-value'); state.q = q.trim(); }
 }
 
-export const currentSearch = () => state.q;
 export const cartItemFor = cartPayload;
 export { CATEGORIES, CATEGORY_BY_KEY };

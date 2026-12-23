@@ -18,7 +18,7 @@
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Montserrat:wght@400;500;600&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261235">
-  <link rel="stylesheet" href="css/theme.css?v=20261236">
+  <link rel="stylesheet" href="css/theme.css?v=20261240">
   <link rel="stylesheet" href="css/auth.css?v=20261235">
   <script>try{if(localStorage.getItem('vendora_mode_mudah')==='1')document.documentElement.classList.add('mode-mudah')}catch(e){}</script>
 </head>
@@ -114,32 +114,9 @@
         <!-- ========== DAFTAR ========== -->
         <section id="signup-view" class="auth-view" style="display: none;" role="tabpanel">
           <h1 class="auth-title">Buat akun Vendora</h1>
-          <p class="auth-subtitle">Pilih peran akunmu untuk mulai berbelanja atau membuka ruko virtual.</p>
+          <p class="auth-subtitle">Satu akun untuk belanja sekaligus membuka ruko virtual kapan saja.</p>
 
           <form id="register-form" novalidate>
-            <fieldset class="role-picker">
-              <legend>Daftar sebagai</legend>
-              <label class="role-option">
-                <input type="radio" name="reg-role-choice" value="buyer" checked>
-                <span>
-                  <b>Pembeli</b>
-                  <small>Belanja dari merchant terverifikasi</small>
-                </span>
-              </label>
-              <label class="role-option">
-                <input type="radio" name="reg-role-choice" value="seller">
-                <span>
-                  <b>Penjual</b>
-                  <small>Sewa ruko virtual &amp; jualan</small>
-                </span>
-              </label>
-            </fieldset>
-            <!-- auth.js membaca nilai dari select ini; disinkronkan dari pilihan di atas -->
-            <select id="reg-role" hidden>
-              <option value="buyer">buyer</option>
-              <option value="seller">seller</option>
-            </select>
-
             <div class="form-group">
               <label for="reg-name">Nama lengkap</label>
               <input type="text" id="reg-name" class="form-control" placeholder="contoh: Budi Santoso" required
@@ -164,11 +141,6 @@
                 <button type="button" class="pw-toggle" data-toggle-pw="reg-password"
                   aria-label="Tampilkan kata sandi"></button>
               </div>
-            </div>
-            <div class="form-group" id="reg-shop-group" hidden>
-              <label for="reg-shop-name">Nama toko</label>
-              <input type="text" id="reg-shop-name" class="form-control" placeholder="contoh: Apple Official Store"
-                autocomplete="organization">
             </div>
 
             <button type="submit" class="auth-submit" id="signup-submit-btn">Buat akun</button>
@@ -305,28 +277,17 @@
   </div>
 
   <script>
-    // Pilihan peran → select tersembunyi (dibaca auth.js) + tampilkan field nama toko
+    // aria-selected pada tab mengikuti kelas .active yang diatur auth.js
     (function () {
-      var select = document.getElementById('reg-role');
-      var shopGroup = document.getElementById('reg-shop-group');
-      var shopInput = document.getElementById('reg-shop-name');
-      document.querySelectorAll('input[name="reg-role-choice"]').forEach(function (radio) {
-        radio.addEventListener('change', function () {
-          select.value = radio.value;
-          var isSeller = radio.value === 'seller';
-          shopGroup.hidden = !isSeller;
-          shopInput.required = isSeller;
-          select.dispatchEvent(new Event('change'));
-        });
-      });
-      // aria-selected pada tab mengikuti kelas .active yang diatur auth.js
       var tabs = document.querySelectorAll('.auth-tab');
+      var wrap = document.querySelector('.auth-tabs');
+      if (!wrap) return;
       new MutationObserver(function () {
         tabs.forEach(function (t) { t.setAttribute('aria-selected', t.classList.contains('active')); });
-      }).observe(document.querySelector('.auth-tabs'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+      }).observe(wrap, { subtree: true, attributes: true, attributeFilter: ['class'] });
     })();
   </script>
-  <script type="module" src="js/main.js?v=20261235"></script>
+  <script type="module" src="js/main.js?v=20261240"></script>
 </body>
 
 </html>

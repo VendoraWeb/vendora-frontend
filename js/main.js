@@ -1,13 +1,13 @@
 import { initAuth }                                from "./controller/auth.js?v=20261235";
-import { loadCatalogProducts, initSearch, setCatalogSort, clearSearch, openProductById } from "./controller/product.js?v=20261238";
+import { loadCatalogProducts, initSearch, setCatalogSort, clearSearch, openProductById } from "./controller/product.js?v=20261240";
 import { initCart, updateCartUI }                   from "./controller/transaction.js?v=20261238";
 import { CATEGORIES, CATEGORY_BY_KEY, categoryImage } from "./categories.js?v=20261235";
-import { initChatDock }                           from "./controller/chat.js?v=20261235";
-import { initSellerDashboard, initAdminDashboard }  from "./controller/dashboard.js?v=20261239";
+import { initChatDock }                           from "./controller/chat.js?v=20261240";
+import { initSellerDashboard, initAdminDashboard }  from "./controller/dashboard.js?v=20261240";
 import { getActiveSession, BASE_URL, logout }                  from "./config/api.js?v=20261235";
 import { esc } from "./ui.js?v=20261235";
 import { initAccountPage }                        from "./controller/account.js?v=20261236";
-import { initOrdersPage }                         from "./controller/orders.js?v=20261238";
+import { initOrdersPage }                         from "./controller/orders.js?v=20261240";
 import { applyShopTheme } from "./controller/theme.js?v=20261235";
 import { initWishlistPage, loadSocialState, isFollowing, toggleFollow, paintFollowButton } from "./controller/wishlist.js?v=20261235";
 import { initAboutPage, initHelpPage }            from "./controller/pages.js?v=20261235";
@@ -96,12 +96,11 @@ function initNavbarSession() {
         shopAction.style.display = 'flex';
         shopAction.href = 'admin.html';
         if (label) label.textContent = 'Konsol admin';
-      } else if (u.role === 'seller') {
+      } else {
+        // Model 1 akun: semua pengguna non-admin bisa langsung buka ruko atau kelola toko sendiri
         shopAction.style.display = 'flex';
         shopAction.href = 'seller.html';
         if (label) label.textContent = u.has_shop ? 'Toko saya' : 'Buka ruko';
-      } else {
-        shopAction.style.display = 'none';
       }
     }
 
@@ -325,15 +324,20 @@ function initResultsBar() {
   });
 }
 
-// ─── Tombol "Buka toko" → daftar sebagai penjual ────────────────────────────
+// ─── Tombol "Buka toko" → pakai akun yang sama (atau daftar 1 akun lalu ke seller.html) ──
 function initOpenShopLinks() {
   document.querySelectorAll('[data-open-shop]').forEach(a => {
-    a.setAttribute('href', 'login.html?tab=daftar&role=seller');
+    const session = getActiveSession();
+    if (session && session.user) {
+      a.setAttribute('href', session.user.role === 'admin' ? 'admin.html' : 'seller.html');
+    } else {
+      a.setAttribute('href', 'login.html?tab=daftar&next=seller.html');
+    }
     a.addEventListener('click', (e) => {
-      const session = getActiveSession();
-      if (session && session.user && session.user.role === 'seller') {
+      const cur = getActiveSession();
+      if (cur && cur.user) {
         e.preventDefault();
-        window.location.href = 'seller.html';
+        window.location.href = cur.user.role === 'admin' ? 'admin.html' : 'seller.html';
       }
     });
   });
@@ -576,14 +580,16 @@ function initApp() {
   // ── Login ─────────────────────────────────────────────────────────────────
   else if (isPage('login.html')) {
     const session = getActiveSession();
-    // Sudah masuk → arahkan ke beranda, kecuali sedang ganti kata sandi (login.html?reset=1)
+    // Sudah masuk → arahkan ke tujuan (?next=) atau beranda, kecuali sedang ganti kata sandi (?reset=1)
     const qs = new URLSearchParams(window.location.search);
     const wantsReset = qs.get('reset') === '1';
-    // Pembeli yang menekan "Buka toko" tetap boleh membuat akun penjual
-    const wantsSellerSignup = qs.get('tab') === 'daftar' && qs.get('role') === 'seller' && session && session.user.role === 'buyer';
-    if (session && !wantsReset && !wantsSellerSignup) {
-      const routes = { admin: 'admin.html', seller: 'seller.html', buyer: 'index.html' };
-      window.location.href = routes[session.user.role] || 'index.html';
+    if (session && !wantsReset) {
+      const next = qs.get('next') || (qs.get('role') === 'seller' ? 'seller.html' : '');
+      if (/^[a-z]+\.html([?#].*)?$/i.test(next) && !next.startsWith('login.html') && session.user.role !== 'admin') {
+        window.location.href = next;
+      } else {
+        window.location.href = session.user.role === 'admin' ? 'admin.html' : 'index.html';
+      }
     } else {
       initAuth();
     }

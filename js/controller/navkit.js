@@ -186,7 +186,7 @@ export function initMobileMenu() {
           <a href="index.html">Beranda</a>
           ${u && u.role !== 'admin' ? '<a href="pesanan.html">Pesanan saya</a><a href="wishlist.html">Wishlist saya</a>' : (!u ? '<a href="pesanan.html">Lacak pesanan</a>' : '')}
           ${u ? '<a href="akun.html">Pengaturan akun</a>' : ''}
-          ${u && u.role === 'seller' ? '<a href="seller.html">Toko saya</a>' : ''}
+          ${u && u.role !== 'admin' ? `<a href="seller.html">${u.has_shop ? 'Toko saya' : 'Buka ruko'}</a>` : ''}
           ${u && u.role === 'admin' ? '<a href="admin.html">Konsol admin</a>' : ''}
         </div>
         <p class="mnav-label">Kategori</p>
@@ -209,7 +209,7 @@ export function initMobileMenu() {
       </div>
       <div class="mnav-foot">
         ${u ? '<button type="button" class="btn-line" data-logout>Keluar</button>' : ''}
-        ${!u || u.role === 'buyer' ? '<a href="login.html?tab=daftar&amp;role=seller" class="btn-ink" data-open-shop>Buka toko</a>' : ''}
+        ${!u ? '<a href="login.html?tab=daftar&amp;next=seller.html" class="btn-ink" data-open-shop>Buka toko</a>' : (u.role !== 'admin' && !u.has_shop ? '<a href="seller.html" class="btn-ink">Buka ruko</a>' : '')}
       </div>
     </nav>`;
   document.body.appendChild(drawer);

@@ -2,8 +2,8 @@ import { BASE_URL, getActiveSession, clearActiveSession, authHeaders } from "../
 import { esc, fmtRp, fmtRpShort, fmtDate, fmtDateTime, shortId, TX_STATUS, normStatus, txStatusHTML } from "../ui.js?v=20261235";
 import { CATEGORIES, categoryOf } from "../categories.js?v=20261235";
 import { loadMyShop, renderLeaseCard, initRentOnboarding, initAdminPlans, initAdminCategoryQuotas } from "./ruko.js?v=20261239";
-import { isLegacyMockName } from "./product.js?v=20261235";
-import { compressImage } from "./chat.js?v=20261235";
+import { isLegacyMockName } from "./product.js?v=20261240";
+import { compressImage } from "./chat.js?v=20261240";
 import { initSellerVouchers, initSellerFreeShipping } from "./voucher.js?v=20261235";
 import { initSellerTheme } from "./theme.js?v=20261235";
 import { initSellerAnalytics } from "./analytics.js?v=20261235";
@@ -400,9 +400,20 @@ function autoLabelTables() {
 export function initSellerDashboard() {
   autoLabelTables();
   const session = getActiveSession();
-  if (!session || session.user.role !== 'seller') {
+  if (!session || !session.user || session.user.role === 'admin') {
     document.body.classList.add('is-locked');
-    $id('seller-auth-callout').style.display = 'block';
+    const callout = $id('seller-auth-callout');
+    if (callout) {
+      callout.style.display = 'block';
+      if (session && session.user && session.user.role === 'admin') {
+        const h2 = callout.querySelector('h2');
+        const p = callout.querySelector('p');
+        const a = callout.querySelector('a');
+        if (h2) h2.textContent = 'Akun Administrator';
+        if (p) p.textContent = 'Akun admin tidak membuka ruko. Gunakan Konsol Admin untuk mengelola platform.';
+        if (a) { a.href = 'admin.html'; a.textContent = 'Buka Konsol Admin'; }
+      }
+    }
     $id('active-shop-dashboard').style.display = 'none';
     $id('rent-shop-section').style.display = 'none';
     return;
@@ -2092,10 +2103,18 @@ function loadDisputes(targetId, role, countId) {
   el.addEventListener('click', (e) => {
     const chatBtn = e.target.closest('[data-dispute-chat]');
     if (chatBtn && window.openDisputeChat) {
+      const txShort = chatBtn.dataset.txShort || '';
       window.openDisputeChat({
         shopId: chatBtn.dataset.shopId,
         buyerId: chatBtn.dataset.buyerId,
-        title: `Mediasi Sengketa #${chatBtn.dataset.txShort || ''}`,
+        title: `Mediasi Sengketa #${txShort}`,
+        orderCtx: {
+          type: 'order',
+          ref_id: txShort,
+          title: `Pesanan Sengketa #${txShort}`,
+          meta: role === 'admin' ? 'Mediasi Admin Vendora' : 'Tanggapan Penjual',
+          link: role === 'admin' ? 'admin.html' : 'seller.html',
+        },
       });
       return;
     }
