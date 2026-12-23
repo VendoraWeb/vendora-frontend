@@ -5,7 +5,7 @@
    menang atas gaya lama tanpa !important.
    ============================================================ */
 
-.auth-page { margin: 0; background: #fff; }
+.auth-page { margin: 0; background: #fff; overflow-x: clip; max-width: 100%; }
 
 .auth-split {
   display: grid;
@@ -353,34 +353,26 @@
   .auth-visual-logo { left: 32px; top: 32px; }
   .auth-visual-copy { left: 32px; right: 32px; bottom: 32px; }
 }
-/* Tablet & HP: foto jadi banner di atas, form di "lembar" putih di bawahnya */
+/* Tablet & HP: foto jadi banner ringkas di atas, form di "lembar" putih di bawahnya */
 @media (max-width: 960px) {
   .auth-split { grid-template-columns: 1fr; min-height: 0; }
-  .auth-visual { position: relative; height: 232px; }
-  .auth-visual-logo { top: 20px; left: 20px; }
-  .auth-visual-copy { left: 20px; right: 20px; bottom: 40px; }
-  .auth-eyebrow { font-size: 11px; margin-bottom: 8px; }
-  .auth-visual-title { font-size: 24px; margin: 0; max-width: 340px; }
+  .auth-visual { position: relative; height: 188px; }
+  .auth-visual-logo { top: 28px; left: 20px; }
+  .auth-visual-copy { left: 20px; right: 20px; bottom: 28px; }
+  .auth-eyebrow { font-size: 10.5px; margin-bottom: 6px; }
+  .auth-visual-title { font-size: 21px; line-height: 1.2; margin: 0; max-width: 320px; }
   .auth-visual-copy ul { display: none; }
   .auth-panel {
     position: relative;
     min-height: 0;
-    margin-top: -20px;
-    padding: 0 20px 40px;
+    margin-top: -18px;
+    padding: 0 20px 36px;
     border-radius: 20px 20px 0 0;
   }
-  .auth-top { position: absolute; top: -212px; right: 16px; padding: 0; display: flex; align-items: center; gap: 8px; }
+  .auth-top { position: absolute; top: -164px; right: 16px; padding: 0; display: flex; align-items: center; gap: 8px; }
   .auth-page .auth-top .auth-mobile-logo { display: none; }
   .auth-back { color: #fff; background: rgba(255,255,255,0.16); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   .auth-back:hover { color: #fff; background: rgba(255,255,255,0.26); }
-  .auth-top .easy-toggle--auth {
-    height: 40px; padding: 0 12px;
-    border: 1px solid rgba(255,255,255,0.24);
-    background: rgba(255,255,255,0.18);
-    color: #fff;
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-  }
-  .auth-top .easy-toggle--auth[aria-pressed="true"] { background: #fff; color: var(--ink); border-color: #fff; }
   .auth-form-wrap { margin: 0 auto; padding: 28px 0 0; max-width: 440px; }
   .auth-page .auth-tabs { margin-bottom: 28px; }
   .auth-title { font-size: 26px; }

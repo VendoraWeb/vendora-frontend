@@ -150,7 +150,7 @@ button.ab-pick[aria-checked=true] { border-color: var(--ink); }
 @media (max-width: 900px) {
   .ab-book { padding: 16px 18px 20px; }
   .ab-input { font-size: 16px; } /* mencegah iOS memperbesar halaman */
-  body:has(.ab-form) :is(.cdock-fab, .easy-toggle--float) { display: none; } /* jangan menutupi kolom saat mengisi */
+  body:has(.ab-form) .cdock-fab { display: none; } /* jangan menutupi kolom saat mengisi */
 }
 @media (max-width: 560px) {
   .ab-grid { grid-template-columns: minmax(0, 1fr); }

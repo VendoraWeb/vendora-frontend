@@ -1,18 +1,17 @@
-import { initAuth }                                from "./controller/auth.js?v=20261235";
+import { initAuth }                                from "./controller/auth.js?v=20261242";
 import { loadCatalogProducts, initSearch, setCatalogSort, clearSearch, openProductById } from "./controller/product.js?v=20261240";
 import { initCart, updateCartUI }                   from "./controller/transaction.js?v=20261238";
 import { CATEGORIES, CATEGORY_BY_KEY, categoryImage } from "./categories.js?v=20261235";
-import { initChatDock }                           from "./controller/chat.js?v=20261240";
-import { initSellerDashboard, initAdminDashboard }  from "./controller/dashboard.js?v=20261240";
+import { initChatDock }                           from "./controller/chat.js?v=20261242";
+import { initSellerDashboard, initAdminDashboard }  from "./controller/dashboard.js?v=20261242";
 import { getActiveSession, BASE_URL, logout }                  from "./config/api.js?v=20261235";
 import { esc } from "./ui.js?v=20261235";
-import { initAccountPage }                        from "./controller/account.js?v=20261236";
+import { initAccountPage }                        from "./controller/account.js?v=20261242";
 import { initOrdersPage }                         from "./controller/orders.js?v=20261240";
 import { applyShopTheme } from "./controller/theme.js?v=20261235";
 import { initWishlistPage, loadSocialState, isFollowing, toggleFollow, paintFollowButton } from "./controller/wishlist.js?v=20261235";
 import { initAboutPage, initHelpPage }            from "./controller/pages.js?v=20261235";
-import { initEasyMode } from "./easy-mode.js?v=20261235";
-import { initNotifications, initMobileMenu, initMobileBottomNav } from "./controller/navkit.js?v=20261237";
+import { initNotifications, initMobileMenu, initMobileBottomNav } from "./controller/navkit.js?v=20261242";
 
 // ─── Utilities ───────────────────────────────────────────────────────────────
 const $  = (sel, ctx = document) => ctx.querySelector(sel);
@@ -400,7 +399,6 @@ function initCartLink() {
 
 // ─── Route init ───────────────────────────────────────────────────────────────
 function initApp() {
-  initEasyMode();
   const path = window.location.pathname;
   const isPage = (page) => path.endsWith(page) || path.endsWith(page.replace('.html', ''));
 

@@ -36,11 +36,18 @@
 /* iOS: jangan ubah email/nomor HP otomatis menjadi tautan bergaris bawah */
 a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font: inherit !important; }
 
+html {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 /* Notifikasi: hitam untuk sukses, putih bergaris merah untuk error */
@@ -428,7 +435,7 @@ html body .auth-mobile-logo.vlogo { --vl-size: 14px; }
   transition: transform 200ms var(--sf-ease), box-shadow 200ms ease;
 }
 .cdock-fab-label { white-space: nowrap; color: #fff; }
-body:has(#snap-modal.active) :is(.cdock-fab, .easy-toggle--float) { display: none; } /* jangan menutupi tombol bayar */
+body:has(#snap-modal.active) .cdock-fab { display: none; } /* jangan menutupi tombol bayar */
 .cdock-fab:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(17, 17, 17, 0.32); }
 .cdock-fab:active { transform: scale(0.96); }
 .cdock-fab:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
@@ -1065,20 +1072,6 @@ body:has(.modal-overlay.active) .cdock:not(.is-open),
 body:has(#cart-drawer.active) .cdock:not(.is-open),
 body:has(.mnav.is-open) .cdock:not(.is-open) { display: none; }
 
-/* ── Mode Mudah: huruf & tombol lebih besar, tampilan ringkas ── */
-.easy-toggle {
-  height: 40px; padding: 0 14px; flex: none;
-  border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink);
-  font-family: var(--font-body); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer;
-}
-.easy-toggle:hover { border-color: var(--ink); }
-.easy-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.easy-toggle[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
-.easy-toggle--float { position: fixed; left: 16px; bottom: 24px; z-index: 90; box-shadow: 0 4px 16px rgba(17, 17, 17, 0.14); }
-.easy-toggle--compact { height: 36px; padding: 0 12px; font-size: 12.5px; }
-.easy-toggle--drawer { width: 100%; height: 42px; justify-content: center; display: inline-flex; align-items: center; }
-.mnav-easy-slot { padding: 4px 0 8px; }
-
 /* ── Bottom Navigation Bar Khusus HP (gaya Zalora frosted glass) ── */
 .mbnav {
   display: none;
@@ -1173,7 +1166,6 @@ body:has(.mnav.is-open) .cdock:not(.is-open) { display: none; }
   border-radius: 999px; background: var(--status-bad); color: #fff;
   font-size: 11px; font-weight: 700; line-height: 20px; text-align: center;
 }
-.mbnav-sheet-easy { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 
 @media (max-width: 768px) {
   .mbnav--store { display: flex; }
@@ -1190,23 +1182,3 @@ body:has(#cart-drawer.active) .mbnav,
 body:has(.mnav.is-open) .mbnav,
 body:has(.cdock.is-open) .mbnav,
 body:has(#snap-modal.active) .mbnav { display: none !important; }
-
-html.mode-mudah { --mz: 1.18; }
-html.mode-mudah body { zoom: 1.18; }
-/* vh/vw tidak ikut zoom, jadi dibagi supaya dialog & panel tetap muat di layar */
-html.mode-mudah :is(.modal-content, .modal-container, .product-detail-modal-content) { max-height: calc((100vh - 32px) / var(--mz)); }
-html.mode-mudah .mega-menu-wrapper .mega-dropdown { width: min(980px, calc((100vw - 260px) / var(--mz))); max-height: calc((100vh - 130px) / var(--mz)); }
-html.mode-mudah #cart-drawer { width: min(420px, calc(100vw / var(--mz))); max-height: calc(100vh / var(--mz)); }
-@media (min-width: 561px) { html.mode-mudah .cdock-panel { height: min(620px, calc((100vh - 136px) / var(--mz))); } }
-@media (min-width: 961px) { html.mode-mudah .auth-visual { height: calc(100vh / var(--mz)); } }
-@media (min-width: 901px) {
-  html.mode-mudah #seller-orders-table :is(th, td) { padding-left: 8px !important; padding-right: 8px !important; white-space: normal; }
-  html.mode-mudah #seller-orders-table .num { white-space: nowrap; }
-}
-html.mode-mudah .data-table .order-say-sub { min-width: 0; max-width: 200px; }
-@media (max-width: 560px) { html.mode-mudah .pd-actions :is(button, a) { white-space: normal; line-height: 1.25; padding-left: 8px; padding-right: 8px; } }
-/* Sembunyikan hiasan dan menu lanjutan; harga, status, dan tombol penting tetap ada */
-html.mode-mudah :is(#hero-section, #cat-carousel, .nav-forum-btn, .order-tech, #menu-analitik, #menu-tampilan) { display: none !important; }
-html.mode-mudah :is(.btn-ink, .btn-line, .btn-sm, .form-control, .auth-input) { min-height: 44px; }
-html.mode-mudah :is(p, small, .sub, .form-hint) { line-height: 1.55; }
-html.mode-mudah *, html.mode-mudah *::before, html.mode-mudah *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

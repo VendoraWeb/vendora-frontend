@@ -4,14 +4,14 @@
    satu aksen (hitam); warna hanya untuk status + label.
    ============================================================ */
 
-.console-page { margin: 0; background: #FAFAF9; }
+.console-page { margin: 0; background: #FAFAF9; overflow-x: clip; max-width: 100%; }
 .visually-hidden {
   position: absolute !important;
   width: 1px; height: 1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
 
-.console { display: flex; min-height: 100vh; }
+.console { display: flex; min-height: 100vh; max-width: 100%; overflow-x: clip; }
 
 /* ── Sidebar ──────────────────────────────────────────────── */
 .console-sidebar {
@@ -425,8 +425,10 @@
 }
 .role-tag--admin { background: var(--ink); border-color: var(--ink); color: #fff; }
 
-/* Tombol kecil di tabel */
-.row-actions { display: inline-flex; gap: 8px; justify-content: flex-end; }
+/* Tombol kecil di tabel & kartu (wrap rapi di layar HP agar tidak melebar ke samping) */
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; max-width: 100%; }
+.card li .row-actions { justify-content: flex-start; }
+.card li { max-width: 100%; overflow-wrap: anywhere; }
 .btn-sm {
   height: 32px;
   padding: 0 12px;
@@ -506,7 +508,7 @@
     flex-wrap: nowrap;
     align-items: center;
     gap: 8px;
-    padding: 8px 16px;
+    padding: 12px 16px 8px;
     background: rgba(255,255,255,0.96);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -528,16 +530,19 @@
   }
   .console-foot-link svg { width: 18px; height: 18px; }
   .console-foot-link:hover { border-color: var(--ink); background: #fff; }
-  .console-main { margin-left: 0; }
-  .console-header { position: static; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 16px 16px; background: transparent; border: none; backdrop-filter: none; }
-  .console-title { font-size: 22px; }
-  .console-sub { font-size: 13.5px; }
-  .console-header-meta { display: flex; gap: 0; }
+  .console-main { margin-left: 0; width: 100%; max-width: 100%; overflow-x: clip; }
+  .console-header { position: static; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 16px 14px; background: transparent; border: none; backdrop-filter: none; }
+  .console-header > div { min-width: 0; }
+  .console-title { font-size: 22px; overflow-wrap: anywhere; }
+  .console-sub { font-size: 13.5px; overflow-wrap: anywhere; }
+  .console-header-meta { display: flex; gap: 0; flex-shrink: 0; }
   .console-header-meta > :not([data-notif-btn]) { display: none; }
   .console-icon-btn { width: 40px; height: 40px; }
-  .console-content { padding: 0 16px calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .console-content { padding: 0 16px calc(92px + env(safe-area-inset-bottom, 0px)); max-width: 100%; overflow-x: clip; }
   .console-grid--2-1 { grid-template-columns: 1fr; }
-  .card { border-radius: 12px; }
+  .card { border-radius: 12px; padding: 16px; max-width: 100%; }
+  .card-head { flex-wrap: wrap; gap: 10px; }
+  .card-head-actions { flex-wrap: wrap; }
   .kpi-grid { gap: 12px; }
   .kpi { padding: 16px; }
   .console-page .data-table th, .console-page .data-table td { padding-left: 16px !important; padding-right: 16px !important; }

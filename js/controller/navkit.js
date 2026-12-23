@@ -83,7 +83,7 @@ export function initNotifications() {
 
   const position = () => {
     const r = btn.getBoundingClientRect();
-    const z = btn.currentCSSZoom || 1; // Mode Mudah memperbesar halaman dengan CSS zoom
+    const z = btn.currentCSSZoom || 1;
     const vw = window.innerWidth / z;
     const w = Math.min(380, vw - 24);
     panel.style.width = `${w}px`;
@@ -198,8 +198,6 @@ export function initMobileMenu() {
               ${c.subs.map(sub => `<a href="index.html?cat=${encodeURIComponent(`sub:${c.key}|${sub}`)}">${esc(sub)}</a>`).join('')}
             </details>`).join('')}
         </div>
-        <p class="mnav-label">Tampilan</p>
-        <div class="mnav-easy-slot" data-mnav-easy-slot></div>
         <p class="mnav-label">Bantuan</p>
         <div class="mnav-group">
           <a href="bantuan.html">Pusat bantuan</a>
@@ -213,10 +211,6 @@ export function initMobileMenu() {
       </div>
     </nav>`;
   document.body.appendChild(drawer);
-  const easySlot = drawer.querySelector('[data-mnav-easy-slot]');
-  if (easySlot) {
-    document.dispatchEvent(new CustomEvent('vendora:easy-mount', { detail: { slot: easySlot, extraClass: 'easy-toggle--drawer' } }));
-  }
 
   const open = () => {
     drawer.hidden = false;
@@ -442,7 +436,7 @@ function initConsoleBottomNav(kind) {
     </button>`,
   ].join('');
 
-  // Bottom sheet untuk menu lanjutan, Chat & Forum, dan Mode Mudah
+  // Bottom sheet untuk menu lanjutan dan Chat & Forum
   const sheet = document.createElement('div');
   sheet.className = 'mbnav-sheet';
   sheet.hidden = true;
@@ -470,17 +464,11 @@ function initConsoleBottomNav(kind) {
           ${BNAV_ICON.home}<span>Lihat katalog</span>
         </a>
       </div>
-      <div class="mbnav-sheet-easy" data-sheet-easy-slot></div>
     </div>`;
 
   document.body.appendChild(nav);
   document.body.appendChild(sheet);
   document.body.classList.add('has-mbnav');
-
-  const easySlot = sheet.querySelector('[data-sheet-easy-slot]');
-  if (easySlot) {
-    document.dispatchEvent(new CustomEvent('vendora:easy-mount', { detail: { slot: easySlot, extraClass: 'easy-toggle--drawer' } }));
-  }
 
   const moreBtn = nav.querySelector('[data-mbnav-more]');
   const openSheet = () => {
@@ -517,7 +505,7 @@ function initConsoleBottomNav(kind) {
     });
   });
 
-  // Sinkronkan tab aktif & visibilitas item (mis. saat Mode Mudah menyembunyikan Analitik/Tampilan)
+  // Sinkronkan tab aktif & visibilitas item
   const syncActive = () => {
     const active = menu.querySelector('.sidebar-item.active');
     const activeId = active ? active.id : '';

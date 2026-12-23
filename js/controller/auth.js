@@ -161,7 +161,7 @@ export function initAuth() {
     }
   });
 
-  // ── Daftar (1 akun untuk belanja sekaligus buka ruko virtual) ─────────────
+  // ── Daftar (1 akun + verifikasi OTP lewat Email atau WhatsApp) ────────────
   $('register-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = $('reg-name').value.trim();
@@ -173,12 +173,11 @@ export function initAuth() {
     if (password.length < 8) { showAlert('Kata sandi minimal 8 karakter.', 'error'); $('reg-password').focus(); return; }
 
     const btn = $('signup-submit-btn');
-    setBusy(btn, true, 'Membuat akun…');
+    setBusy(btn, true, 'Memeriksa data…');
     try {
       const payload = { name, email, password, phone };
-      const { data, status } = await api('/register', payload);
+      const { data, status } = await api('/auth/register/start', payload);
       if (status === 409 && /email/i.test(data.message || '')) {
-        // Email sudah punya akun → arahkan ke masuk, dengan opsi lupa kata sandi
         $('login-identifier').value = email;
         $('reset-identifier').value = email;
         show('signin');
@@ -186,22 +185,12 @@ export function initAuth() {
         $('login-password').focus();
         return;
       }
-      if (data.status !== 201) {
-        showAlert(data.message || 'Pendaftaran gagal.', 'error');
+      if (data.status === 200 && data.data && data.data.challenge_id) {
+        flow.identifier = email;
+        startOtp('register', data.data);
         return;
       }
-      // Akun dibuat → langsung masuk
-      const login = await api('/login', { identifier: email, password });
-      if (login.data.status === 200 && login.data.data && login.data.data.token) {
-        finishLogin(login.data.data);
-      } else if (login.data.status === 200 && login.data.data && login.data.data.otp_required) {
-        flow.identifier = email;
-        startOtp('login', login.data.data, 'Akun berhasil dibuat. Verifikasi dulu untuk masuk.');
-      } else {
-        showAlert('Akun berhasil dibuat. Silakan masuk.', 'success');
-        $('login-identifier').value = email;
-        show('signin');
-      }
+      showAlert(data.message || 'Pendaftaran gagal. Periksa kembali data kamu.', 'error');
     } catch {
       showAlert(NETWORK_ERR, 'error');
     } finally {
@@ -252,11 +241,23 @@ export function initAuth() {
     flow.sentChannel = null;
     flow.resetToken = null;
 
-    $('otp-title').textContent = purpose === 'reset' ? 'Atur ulang kata sandi' : 'Verifikasi masuk';
-    $('otp-subtitle').textContent = flow.channels.length > 1
-      ? 'Akunmu terdaftar dengan email dan nomor HP. Pilih ke mana kode verifikasi dikirim.'
-      : 'Kode verifikasi akan dikirim ke:';
-    $('otp-back-label').textContent = purpose === 'reset' ? 'Kembali' : 'Kembali ke masuk';
+    $('otp-title').textContent = purpose === 'reset'
+      ? 'Atur ulang kata sandi'
+      : purpose === 'register'
+        ? 'Verifikasi pendaftaran'
+        : 'Verifikasi masuk';
+    $('otp-subtitle').textContent = purpose === 'register'
+      ? (flow.channels.length > 1
+        ? 'Pilih tujuan pengiriman kode OTP (Email atau WhatsApp) untuk mengaktifkan akun barumu.'
+        : 'Kode verifikasi pendaftaran akan dikirim ke email ini:')
+      : (flow.channels.length > 1
+        ? 'Akunmu terdaftar dengan email dan nomor HP. Pilih ke mana kode verifikasi dikirim.'
+        : 'Kode verifikasi akan dikirim ke:');
+    $('otp-back-label').textContent = purpose === 'reset'
+      ? 'Kembali'
+      : purpose === 'register'
+        ? 'Kembali ke daftar'
+        : 'Kembali ke masuk';
     $('otp-change-channel').hidden = flow.channels.length < 2;
 
     const list = $('otp-channels');
@@ -334,7 +335,7 @@ export function initAuth() {
       }
       if (status === 410) {
         showAlert(data.message || 'Sesi verifikasi berakhir. Ulangi dari awal.', 'error');
-        show(flow.purpose === 'reset' ? 'reset' : 'signin');
+        show(flow.purpose === 'reset' ? 'reset' : flow.purpose === 'register' ? 'signup' : 'signin');
         return;
       }
       showAlert(data.message || 'Kode gagal dikirim. Coba lagi.', 'error');
@@ -361,7 +362,7 @@ export function initAuth() {
     clearInterval(flow.timer);
     const onCode = !$('otp-step-code').hidden;
     if (onCode && flow.channels.length > 1) { step('otp-step-channel'); return; }
-    show(flow.purpose === 'reset' ? 'reset' : 'signin');
+    show(flow.purpose === 'reset' ? 'reset' : flow.purpose === 'register' ? 'signup' : 'signin');
   });
 
   // Kotak 6 digit: ketik, hapus, tempel
@@ -418,13 +419,13 @@ export function initAuth() {
           $('new-password').focus();
         } else {
           setActiveSession({ token: data.data.token, user: data.data.user });
-          showAlert('Berhasil masuk. Mengalihkan…', 'success');
+          showAlert(flow.purpose === 'register' ? 'Akun berhasil diverifikasi! Mengalihkan…' : 'Berhasil masuk. Mengalihkan…', 'success');
           setTimeout(() => redirectByRole(data.data.user.role), 700);
         }
       } else {
         boxes.forEach(b => b.classList.add('is-error'));
         showAlert(data.message || 'Kode salah.', 'error');
-        if (data.status === 410) { show(flow.purpose === 'reset' ? 'reset' : 'signin'); }
+        if (data.status === 410) { show(flow.purpose === 'reset' ? 'reset' : flow.purpose === 'register' ? 'signup' : 'signin'); }
         boxes.forEach(b => { b.value = ''; });
         boxes[0].focus();
       }

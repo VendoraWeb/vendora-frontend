@@ -105,7 +105,7 @@ function renderChart() {
     tip.hidden = false;
     const svgRect = box.querySelector('svg').getBoundingClientRect();
     const boxRect = box.getBoundingClientRect();
-    const z = box.currentCSSZoom || 1; // Mode Mudah
+    const z = box.currentCSSZoom || 1;
     const cx = ((L + slot * i + slot / 2) / W * svgRect.width + (svgRect.left - boxRect.left)) / z;
     const left = Math.min(Math.max(cx, tip.offsetWidth / 2 + 4), boxRect.width / z - tip.offsetWidth / 2 - 4);
     tip.style.left = `${left}px`;
